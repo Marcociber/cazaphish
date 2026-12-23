@@ -1,6 +1,5 @@
 """Paso 3: el detector. Recibe un dominio y devuelve una nota de 0 a 100 con motivos."""
 
-import re
 from dataclasses import dataclass
 
 from cazaphish.dominio import ALOJAMIENTOS, Dominio, cargar_json, leer_dominio
@@ -44,10 +43,6 @@ class _Coincidencia:
     clave: str
     trozo: str
     etiqueta: str
-
-    @property
-    def puntos(self) -> int:
-        return IMITACION[self.codigo].puntos
 
 
 def crear_marcas(datos: list[dict]) -> tuple[Marca, ...]:
@@ -103,12 +98,10 @@ def analizar(texto: str, marcas: tuple[Marca, ...] = MARCAS) -> Resultado:
 
     coincidencia = _buscar_imitacion(dominio, marcas)
     motivos = _senales_de_contexto(dominio, coincidencia)
-    maximo = MAXIMO_SIN_MARCA
     if coincidencia:
         motivos.insert(0, _explicar(coincidencia, dominio))
-        maximo = 100
 
-    nota = min(sum(m.puntos for m in motivos), maximo)
+    nota = min(sum(m.puntos for m in motivos), 100 if coincidencia else MAXIMO_SIN_MARCA)
     marca = coincidencia.marca if coincidencia else None
     return Resultado(dominio, nota, nivel_de(nota), marca, tuple(motivos))
 
@@ -207,11 +200,11 @@ def _buscar_imitacion(dominio: Dominio, marcas: tuple[Marca, ...]) -> _Coinciden
                     if codigo:
                         encontradas.append(_Coincidencia(codigo, marca, clave, trozo, etiqueta))
     # Si empatan, gana la clave más larga: "bancosantander" dice más que "santander".
-    return max(encontradas, key=lambda c: (c.puntos, len(c.clave)), default=None)
+    return max(encontradas, key=lambda c: (IMITACION[c.codigo].puntos, len(c.clave)), default=None)
 
 
 def _explicar(c: _Coincidencia, dominio: Dominio) -> Motivo:
-    detalles = {
+    detalle = {
         "caracteres_parecidos": f"«{c.trozo}» se ve casi igual que «{c.clave}».",
         "erratas": f"«{c.trozo}» se escribe casi igual que «{c.clave}».",
         "marca_en_subdominio": (
@@ -221,8 +214,8 @@ def _explicar(c: _Coincidencia, dominio: Dominio) -> Motivo:
         "otra_extension": f"Usa «{c.clave}» con la extensión .{dominio.extension}.",
         "marca_con_anadidos": f"Une «{c.clave}» a otras palabras: «{c.etiqueta}».",
         "marca_incrustada": f"«{c.trozo}» contiene «{c.clave}».",
-    }
-    return Motivo(c.codigo, c.puntos, f"{detalles[c.codigo]} Marca: {c.marca.nombre}.")
+    }[c.codigo]
+    return Motivo(c.codigo, IMITACION[c.codigo].puntos, f"{detalle} Marca: {c.marca.nombre}.")
 
 
 def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[str]:
@@ -230,19 +223,16 @@ def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> lis
     if coincidencia:
         # Quitamos la marca para no contar la "seguridad" de "seguridadsocial".
         texto = texto.replace(coincidencia.clave, "-")
-    palabras = [p for p in re.split("-+", texto) if p]
+    palabras = texto.split("-")
     vistos = {
         gancho
         for gancho in _GANCHOS
         # Las palabras largas valen también pegadas a otras ("milogin").
-        if any(gancho == p or (len(gancho) >= 5 and _pegada(gancho, p)) for p in palabras)
+        if gancho in palabras
+        or (len(gancho) >= 5 and any(p.startswith(gancho) or p.endswith(gancho) for p in palabras))
     }
     # "clientes" también contiene "cliente": nos quedamos solo con la más larga.
     return sorted(g for g in vistos if not any(g != otro and g in otro for otro in vistos))
-
-
-def _pegada(gancho: str, palabra: str) -> bool:
-    return palabra.startswith(gancho) or palabra.endswith(gancho)
 
 
 def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[Motivo]:

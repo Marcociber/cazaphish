@@ -90,10 +90,8 @@ def _limpiar_etiqueta(etiqueta: str) -> str:
             raise DominioInvalido("Contiene una parte 'xn--' mal formada.") from None
     # Solo letras, números, tildes sueltas y guiones. Así también quedan fuera los
     # caracteres de control, que podrían manipular lo que se ve en la terminal.
-    valida = etiqueta and all(
-        c.isalnum() or c == "-" or unicodedata.category(c).startswith("M") for c in etiqueta
-    )
-    if not valida or etiqueta.startswith("-") or etiqueta.endswith("-"):
+    validos = (c.isalnum() or c == "-" or unicodedata.category(c)[0] == "M" for c in etiqueta)
+    if not etiqueta or etiqueta != etiqueta.strip("-") or not all(validos):
         raise DominioInvalido("No parece un dominio. Escribe algo como ejemplo.com")
     if len(_a_ascii(etiqueta)) > 63:
         raise DominioInvalido("Una de las partes supera los 63 caracteres permitidos.")
