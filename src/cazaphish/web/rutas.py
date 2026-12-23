@@ -11,7 +11,7 @@ from urllib.parse import parse_qs
 from cazaphish import juego
 from cazaphish.detector import analizar
 from cazaphish.dominio import DominioInvalido
-from cazaphish.web import paginas
+from cazaphish.web import pagina_vistos, paginas
 
 
 def _numero(parametros: dict[str, str], nombre: str, maximo: int, defecto: int = 0) -> int:
@@ -56,5 +56,9 @@ def responder(ruta: str, consulta: str) -> tuple[int, str]:
             return 200, paginas.reto(texto, juego.intentar_enganar(texto))
         except DominioInvalido as error:
             return 400, paginas.reto(texto, error=str(error))
+
+    if ruta == "/vistos":
+        # El servidor local responde antes que esto, con el historial de verdad.
+        return 200, pagina_vistos.solo_instalado()
 
     return 404, paginas.no_encontrada()

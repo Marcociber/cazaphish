@@ -1,4 +1,5 @@
 import http.client
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -6,8 +7,11 @@ from urllib.parse import quote
 
 import pytest
 
+from cazaphish import historial
+from cazaphish.detector import analizar
 from cazaphish.juego import partida
 from cazaphish.web.html import Html, componer, unir
+from cazaphish.web.rutas import responder
 from cazaphish.web.servidor import Servidor, hosts_permitidos
 
 ATAQUE = "\"><script>alert(1)</script>'"
@@ -34,6 +38,13 @@ def pedir(servidor):
     return _pedir
 
 
+@pytest.fixture(autouse=True)
+def ruta_historial(monkeypatch, tmp_path):
+    ruta = tmp_path / "historial.sqlite3"
+    monkeypatch.setattr(historial, "ruta_por_defecto", lambda: ruta)
+    return ruta
+
+
 def test_las_plantillas_escapan_por_defecto():
     assert componer("<b>{x}</b>", x="<i>") == "<b>&lt;i&gt;</b>"
     assert componer("<b>{x}</b>", x=componer("<i>")) == "<b><i></b>"
@@ -55,7 +66,9 @@ def test_un_texto_malicioso_se_muestra_pero_no_se_ejecuta(pedir, ruta):
     assert "&lt;script&gt;" in texto
 
 
-@pytest.mark.parametrize("ruta", ["/", "/?dominio=a", "/jugar", "/reto", "/nada", "/estilos.css"])
+@pytest.mark.parametrize(
+    "ruta", ["/", "/?dominio=a", "/vistos", "/jugar", "/reto", "/nada", "/estilos.css"]
+)
 def test_cabeceras_de_seguridad(pedir, ruta):
     respuesta, _ = pedir(ruta)
     politica = respuesta.getheader("Content-Security-Policy")
@@ -133,6 +146,41 @@ def test_las_rutas_no_necesitan_la_red():
     """La versión pública las ejecuta en el navegador, donde no hay servidor que valga."""
     codigo = (
         "import sys, cazaphish.web.rutas;"
-        "sys.exit(bool({'http.server', 'socket', 'webbrowser'} & set(sys.modules)))"
+        "sys.exit(bool({'http.server', 'socket', 'sqlite3', 'webbrowser'} & set(sys.modules)))"
     )
     assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0
+
+
+def test_recien_vistos_vacio_explica_como_empezar(pedir):
+    respuesta, texto = pedir("/vistos")
+    assert respuesta.status == 200
+    assert "cazaphish vigilar" in texto
+
+
+def test_recien_vistos_no_enlaza_a_los_dominios(pedir, ruta_historial):
+    historial.guardar([analizar("bbva-login.example")], ruta_historial)
+    _, texto = pedir("/vistos")
+    assert "bbva-login[.]example" in texto
+    assert 'href="/?dominio=bbva-login.example"' in texto
+    assert "http" not in texto.split("<main>")[1]
+
+
+def test_recien_vistos_escapa_un_historial_manipulado(pedir, ruta_historial):
+    historial.guardar([analizar("bbva-login.example")], ruta_historial)
+    with sqlite3.connect(ruta_historial) as conexion:
+        conexion.execute("UPDATE vistos SET dominio = ?, motivo = ?", (ATAQUE, ATAQUE))
+    conexion.close()
+    assert "<script" not in pedir("/vistos")[1]
+
+
+def test_recien_vistos_con_el_historial_danado(pedir, ruta_historial):
+    ruta_historial.write_text("esto no es una base de datos" * 100)
+    respuesta, texto = pedir("/vistos")
+    assert respuesta.status == 500
+    assert "No puedo leer el historial" in texto
+
+
+def test_la_version_publica_explica_que_hay_que_instalarlo():
+    codigo, texto = responder("/vistos", "")
+    assert codigo == 200
+    assert "necesita el programa instalado" in texto

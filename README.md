@@ -92,6 +92,7 @@ Los sospechosos se guardan solo en tu ordenador. `cazaphish vistos --borrar` eli
 ### El panel web
 
 - **Analizar:** lo mismo que en la terminal, con el dueño del dominio destacado.
+- **Recién vistos:** los sospechosos que ha encontrado `cazaphish vigilar`. Necesita el programa instalado.
 - **¿Real o phishing?:** seis enlaces por partida, con la explicación después de cada respuesta.
 - **Engaña a Cazaphish:** inventas un dominio falso y te dice qué te ha delatado, o descubres un punto ciego.
 - **Informe:** el resultado, los datos del incidente para completar a mano y qué hacer. Se guarda en PDF desde el propio navegador.
@@ -160,5 +161,5 @@ En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado
 - [x] Detector, comandos y tests
 - [x] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
 - [x] Lectura de certificados nuevos en la terminal (Certificate Transparency)
-- [ ] Página «Recién vistos» en el panel web
+- [x] Página «Recién vistos» en el panel web
 - [ ] Alertas opcionales por Telegram

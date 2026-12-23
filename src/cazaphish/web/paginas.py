@@ -8,7 +8,12 @@ from cazaphish.detector import AVISO, VEREDICTOS, Motivo, Resultado
 from cazaphish.dominio import Dominio
 from cazaphish.web.html import Html, componer, unir
 
-_SECCIONES = (("/", "Analizar"), ("/jugar", "¿Real o phishing?"), ("/reto", "Engaña a Cazaphish"))
+_SECCIONES = (
+    ("/", "Analizar"),
+    ("/vistos", "Recién vistos"),
+    ("/jugar", "¿Real o phishing?"),
+    ("/reto", "Engaña a Cazaphish"),
+)
 
 
 def _pagina(titulo: str, ruta: str, contenido: Html) -> Html:
