@@ -2,12 +2,17 @@
 
 import argparse
 import os
+import sqlite3
 import sys
 import textwrap
+import time
+from datetime import datetime
 
-from cazaphish import __version__
+from cazaphish import __version__, historial
 from cazaphish.detector import AVISO, VEREDICTOS, Resultado, analizar
-from cazaphish.dominio import DominioInvalido
+from cazaphish.dominio import DominioInvalido, desactivar
+from cazaphish.registros import ErrorDeRed
+from cazaphish.vigilante import DOMINIOS_DEMO, Vigilante
 from cazaphish.web import servidor
 
 _COLORES = {"alto": "31", "medio": "33", "bajo": "32"}
@@ -88,6 +93,89 @@ def _comando_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _mostrar_hallazgo(r: Resultado) -> None:
+    print(f"  {datetime.now():%H:%M:%S}  {desactivar(r.dominio.texto)}")
+    if r.dominio.ascii != r.dominio.texto:
+        print(f"            por dentro: {desactivar(r.dominio.ascii)}")
+    print(f"            {_cabecera(r)}")
+    marca = f"{r.marca.nombre}. " if r.marca else ""
+    print(f"            {marca}{r.motivos[0].senal.titulo}\n", flush=True)
+
+
+def _progreso(v: Vigilante) -> str:
+    return (
+        f"{v.revisados} dominios revisados, {v.sospechosos} sospechosos, "
+        f"{v.bytes_leidos / 1_000_000:.0f} MB descargados"
+    )
+
+
+def _comando_vigilar(args: argparse.Namespace) -> int:
+    vigilante = Vigilante(args.nota)
+    if args.demo:
+        print("\nDemostración con dominios inventados. No usa internet ni guarda nada.\n")
+        for nombre in DOMINIOS_DEMO:
+            time.sleep(0.4)
+            for resultado in vigilante.revisar([nombre]):
+                _mostrar_hallazgo(resultado)
+        print(f"  {vigilante.revisados} dominios revisados, {vigilante.sospechosos} sospechosos.\n")
+        print(_parrafo(AVISO))
+        return 0
+
+    print(f"\nLeyendo certificados nuevos durante {args.minutos} min. Ctrl+C para parar.")
+    print("Gasta unos 20 MB por minuto. No visita ninguno de los dominios.\n", flush=True)
+    ruta = historial.ruta_por_defecto()
+    en_terminal = sys.stdout.isatty()
+    codigo = 0
+    try:
+        for hallazgos in vigilante.vigilar(args.minutos * 60):
+            if en_terminal:
+                print("\r\x1b[K", end="")  # Borra la línea de progreso.
+            if hallazgos:
+                historial.guardar(hallazgos, ruta)
+            for resultado in hallazgos:
+                _mostrar_hallazgo(resultado)
+            if en_terminal:
+                print(f"  {_progreso(vigilante)}", end="", flush=True)
+    except KeyboardInterrupt:
+        pass
+    except ErrorDeRed as error:
+        print(f"\nNo puedo seguir leyendo los registros. {error}", file=sys.stderr)
+        codigo = 1
+    except (OSError, sqlite3.Error) as error:
+        print(f"\nNo puedo guardar el historial en {ruta}: {error}", file=sys.stderr)
+        codigo = 1
+    print(f"\n\n  {_progreso(vigilante)}.")
+    if vigilante.bloques_saltados:
+        print(_parrafo("Tu conexión o tu ordenador no daban abasto y me he saltado certificados."))
+    if vigilante.sospechosos:
+        print("  Para volver a verlos: cazaphish vistos")
+    print("\n" + _parrafo(AVISO))
+    return codigo
+
+
+def _comando_vistos(args: argparse.Namespace) -> int:
+    ruta = historial.ruta_por_defecto()
+    try:
+        if args.borrar:
+            historial.borrar(ruta)
+            print("Historial borrado.")
+            return 0
+        vistos = historial.ultimos(args.cantidad, ruta)
+    except (OSError, sqlite3.Error) as error:
+        print(f"No puedo leer el historial en {ruta}: {error}", file=sys.stderr)
+        return 1
+    if not vistos:
+        print("Todavía no hay nada guardado. Empieza con: cazaphish vigilar")
+        return 0
+    print()
+    for v in vistos:
+        marca = f"{v.marca}. " if v.marca else ""
+        print(f"  {v.fecha.astimezone():%d/%m/%Y %H:%M}  {v.nota}/100  {desactivar(v.dominio)}")
+        print(f"                    {marca}{v.motivo}")
+    print("\n" + _parrafo(AVISO))
+    return 0
+
+
 def _comando_web(args: argparse.Namespace) -> int:
     try:
         servidor.iniciar(args.puerto, abrir_navegador=not args.sin_navegador)
@@ -105,6 +193,16 @@ def _puerto(texto: str) -> int:
     return puerto
 
 
+def _entre(minimo: int, maximo: int):
+    def leer(texto: str) -> int:
+        numero = int(texto)
+        if not minimo <= numero <= maximo:
+            raise argparse.ArgumentTypeError(f"tiene que estar entre {minimo} y {maximo}")
+        return numero
+
+    return leer
+
+
 def _crear_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cazaphish",
@@ -119,6 +217,19 @@ def _crear_parser() -> argparse.ArgumentParser:
 
     p = comandos.add_parser("demo", help="enseña ejemplos ficticios, sin internet")
     p.set_defaults(ejecutar=_comando_demo)
+
+    p = comandos.add_parser("vigilar", help="busca dominios sospechosos en certificados nuevos")
+    p.add_argument("--minutos", type=_entre(1, 1440), default=10, help="por defecto, 10")
+    p.add_argument(
+        "--nota", type=_entre(1, 100), default=60, help="nota mínima para avisar; por defecto, 60"
+    )
+    p.add_argument("--demo", action="store_true", help="dominios inventados y sin internet")
+    p.set_defaults(ejecutar=_comando_vigilar)
+
+    p = comandos.add_parser("vistos", help="enseña los sospechosos que ha guardado vigilar")
+    p.add_argument("--cantidad", type=_entre(1, 1000), default=20, help="por defecto, 20")
+    p.add_argument("--borrar", action="store_true", help="borra todo el historial")
+    p.set_defaults(ejecutar=_comando_vistos)
 
     p = comandos.add_parser("web", help="abre el panel, los juegos y el informe en tu navegador")
     p.add_argument("--puerto", type=_puerto, default=8765, help="por defecto, 8765")

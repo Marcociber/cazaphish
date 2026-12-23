@@ -67,7 +67,7 @@ def _normalizar(texto: str) -> str:
 def _extraer_host(texto: str) -> str:
     # Los navegadores leen "\" como "/". Sin este cambio, "https://malo\@bueno.com"
     # nos parecería bueno.com, cuando en realidad lleva a "malo".
-    url = texto.strip().replace("\\", "/")
+    url = texto.strip().replace("\\", "/").replace("[.]", ".")  # Deshace desactivar().
     if "://" not in url:
         url = "//" + url
     try:
@@ -75,6 +75,11 @@ def _extraer_host(texto: str) -> str:
     except ValueError:
         host = None
     return (host or "").removeprefix("*.").removesuffix(".")
+
+
+def desactivar(dominio: str) -> str:
+    """Escribe "malo.com" como "malo[.]com", para que nadie lo abra sin querer."""
+    return dominio.replace(".", "[.]")
 
 
 def _limpiar_etiqueta(etiqueta: str) -> str:

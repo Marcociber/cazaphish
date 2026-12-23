@@ -57,6 +57,8 @@ cazaphish demo                                # ejemplos ficticios, sin internet
 cazaphish analizar paypa1.example             # un dominio
 cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
 cazaphish analizar uno.com dos.com            # o varios a la vez
+cazaphish vigilar                             # busca sospechosos en certificados nuevos
+cazaphish vistos                              # los que ha ido guardando
 ```
 
 | Nota | Resultado |
@@ -64,6 +66,28 @@ cazaphish analizar uno.com dos.com            # o varios a la vez
 | 60 a 100 | Muy sospechoso |
 | 30 a 59 | Sospechoso |
 | 0 a 29 | Sin señales claras |
+
+### Vigilar certificados en vivo
+
+Para que una web muestre el candado, alguien tiene que emitirle un certificado, y casi todos quedan apuntados en registros públicos ([Certificate Transparency](https://certificate.transparency.dev/)). `cazaphish vigilar` lee esos registros y te avisa cuando aparece un dominio que imita a una marca, normalmente a los pocos segundos.
+
+```text
+$ cazaphish vigilar
+
+  17:32:05  dgt-multa-pago[.]example
+            [██████████████░░░░░░] 70/100  MUY SOSPECHOSO
+            DGT. Marca acompañada de otras palabras
+```
+
+| Opción | Para qué sirve |
+|---|---|
+| `--demo` | Prueba con dominios inventados, sin internet |
+| `--minutos 30` | Cuánto tiempo vigila. Por defecto, 10 |
+| `--nota 45` | Nota mínima para avisar. Por defecto, 60 |
+
+Los dominios salen como `ejemplo[.]com` para que nadie los abra sin querer. **No los visites.** Para ver la explicación completa, pega uno tal cual en `cazaphish analizar`.
+
+Los sospechosos se guardan solo en tu ordenador. `cazaphish vistos --borrar` elimina el historial.
 
 ### El panel web
 
@@ -94,7 +118,10 @@ De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palab
 - **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
-- **Solo mira el nombre.** No visita la página, no consulta el DNS y no se conecta a internet.
+- **Solo mira el nombre.** No visita la página ni consulta el DNS. El único comando que se conecta a internet es `vigilar`, y solo a los registros públicos de certificados.
+- **`vigilar` no lo ve todo.** Lee los registros de un solo operador, y cada certificado se apunta solo en algunos. Si tu conexión no da abasto, se salta una parte y te lo dice.
+- **`vigilar` gasta datos:** alrededor de 1 GB por hora. Cuidado si usas el móvil para conectarte.
+- **`vigilar` se fía del registro.** Usa HTTPS, pero no comprueba la firma criptográfica de lo que recibe.
 - Los puntos son criterio propio, no el resultado de un estudio.
 
 ## Añadir una marca
@@ -132,5 +159,6 @@ En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado
 
 - [x] Detector, comandos y tests
 - [x] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
-- [ ] Lectura de certificados nuevos (Certificate Transparency)
+- [x] Lectura de certificados nuevos en la terminal (Certificate Transparency)
+- [ ] Página «Recién vistos» en el panel web
 - [ ] Alertas opcionales por Telegram

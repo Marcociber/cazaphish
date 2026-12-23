@@ -12,6 +12,14 @@ texto → dominio.py → detector.py ───┤
              mide parecidos  puntos y explicaciones
 ```
 
+El comando `vigilar` añade otra entrada al mismo detector:
+
+```text
+Internet → registros.py → certificados.py → vigilante.py → detector.py → historial.py
+           descarga       saca los          descarta                     guarda los
+           bloques        dominios          repetidos                    sospechosos
+```
+
 Cada archivo hace una sola cosa. El detector no imprime nada: la terminal y la web llaman a la misma función `analizar()`, así que siempre dan la misma nota.
 
 ## 1. `dominio.py`: limpiar la entrada
@@ -42,6 +50,7 @@ Después troceamos: en `www.mi-banco.com.es`, el nombre principal es `mi-banco` 
 
 - `pineapple` contiene `apple`. Con las marcas de menos de 6 letras no buscamos erratas, y solo las aceptamos pegadas a otra palabra si esa palabra es un gancho, como en `loginbbva`.
 - `correo` está a una letra de `correos`, y `finance` a una de `binance`. Hay una lista de palabras normales que ignoramos.
+- `globalcloud` acaba en `lcloud`, que se ve casi igual que `icloud`. Como «cloud» es una palabra corriente, solo sospechamos si la «i» está cambiada por un número o un carácter raro, o si lo demás es un gancho, como en `lcloudlogin`.
 - `santander.es` es del Ayuntamiento de Santander, no del banco. Por eso existe el campo `ajenos_legitimos`.
 
 ## 4. `senales.py` y `datos/`: lo que se puede ajustar
@@ -83,12 +92,42 @@ Las rondas están en `datos/juego.json`. El reto llama a `analizar()` con las ma
 
 Usamos marcas inventadas y `.example` para que nadie termine la partida con un dominio listo para engañar a gente de verdad.
 
-## 7. Los tests
+## 7. Vigilar certificados
+
+**Certificate Transparency.** Las autoridades que emiten certificados los apuntan en registros públicos, y navegadores como Chrome o Safari rechazan los que no estén apuntados. Así cualquiera puede detectar un certificado emitido por error. A nosotros nos sirve para ver dominios nuevos casi en el momento en que se preparan.
+
+### `registros.py`: la red
+
+- **Bloques.** Un registro es una lista a la que solo se puede añadir. Se publica en archivos de 256 certificados. Un archivo pequeño, el `checkpoint`, dice cuántos hay. Lo consultamos cada 5 segundos y descargamos los bloques nuevos.
+- **Qué registro leer.** Los registros se abren y se cierran varias veces al año. Por eso leemos la lista oficial al arrancar en lugar de escribir direcciones fijas. Cada registro se divide por fecha de caducidad, así que hay que leer varias partes a la vez.
+- **Defensas.** Solo HTTPS, sin redirecciones y con un tamaño máximo. El tope se aplica también al descomprimir, porque un archivo de pocos KB puede ocupar varios GB una vez abierto (bomba de compresión).
+
+### `certificados.py`: leer bytes
+
+Un certificado está en DER, un formato binario donde cada dato lleva delante su tipo y su longitud. Lo recorremos hasta la extensión «nombres alternativos», que es la lista de dominios.
+
+Quien pide el certificado controla parte de esos bytes. `_Lector` comprueba cada longitud antes de leer, de modo que un dato falso da un error controlado. Un certificado roto se descarta sin perder los demás.
+
+### `vigilante.py`: unir las piezas
+
+- **Repetidos.** El mismo dominio llega muchas veces, porque se publica un aviso previo (precertificado) y luego el certificado. Recordamos los últimos 200.000 nombres, con tope para no llenar la memoria.
+- **Un aviso por dueño.** Una empresa puede tener cientos de subdominios. Avisamos una vez por cada dueño y marca.
+- **Si no da abasto**, salta a lo más nuevo y cuenta lo que se ha perdido. Es mejor que ir cada vez más atrasado.
+
+### `historial.py`: guardar
+
+Es un archivo SQLite, que ya viene con Python. Los datos van siempre separados de la orden SQL, con `?`, para que un dominio no pueda colar órdenes (inyección SQL).
+
+## 8. Los tests
 
 - `test_dominio.py` prueba entradas normales, trucos y entradas rotas.
 - `test_parecidos.py` prueba las dos herramientas de comparación por separado.
 - `test_detector.py` prueba que caen las imitaciones y, con el mismo peso, que no molestamos a los legítimos.
 - `test_cli.py` bloquea la red durante la prueba: si el programa intentara conectarse, el test fallaría.
+- `test_certificados.py` fabrica certificados mínimos y los estropea al azar miles de veces: solo se admite un error controlado.
+- `test_registros.py` prueba respuestas raras, enormes o cortadas, sin conectarse.
+- `test_vigilante.py` usa un registro falso para simular cortes, atrasos y bloques dañados.
+- `test_historial.py` guarda, lee y borra en una carpeta temporal.
 - `test_juego.py` comprueba que el detector está de acuerdo con la solución de cada ronda.
 - `test_web.py` arranca el servidor de verdad y le lanza ataques: código en el dominio, `Host` falsos y números manipulados.
 
@@ -99,6 +138,10 @@ Usamos marcas inventadas y `.example` para que nadie termine la partida con un d
 **¿Por qué no visitas la página?** Avisarías al atacante, podrías descargar algo peligroso y la herramienta dejaría de funcionar sin conexión.
 
 **¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish solo estudia el nombre: sabe mucho menos, pero funciona sin conexión, no envía nada a nadie y explica cada punto de la nota.
+
+**¿Por qué no usas Kafka para el streaming?** Kafka reparte muchos mensajes entre muchos programas. Aquí hay uno solo, y el propio registro ya guarda los datos en orden: si paramos, basta con recordar por qué bloque íbamos.
+
+**¿Por qué lees tú el certificado en vez de usar una biblioteca?** Solo necesitamos un campo, y así se instala sin dependencias. Para validar firmas o cadenas de confianza sí usaría `cryptography`: eso no se debe programar a mano.
 
 **¿Por qué no usas Flask o Django?** Son cuatro páginas para un solo usuario. Python ya trae lo necesario, y cada dependencia es algo más que instalar y vigilar. Si hubiera que publicarla en Internet, sí usaría uno.
 
