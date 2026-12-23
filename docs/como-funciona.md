@@ -49,7 +49,7 @@ Después troceamos: en `www.mi-banco.com.es`, el nombre principal es `mi-banco` 
 ### Cómo evitamos falsos positivos
 
 - `pineapple` contiene `apple`. Con las marcas de menos de 6 letras no buscamos erratas, y solo las aceptamos pegadas a otra palabra si esa palabra es un gancho, como en `loginbbva`.
-- `correo` está a una letra de `correos`, y `finance` a una de `binance`. Hay una lista de palabras normales que ignoramos.
+- `correo` está a una letra de `correos`, y `finance` a una de `binance` y `banca` a una de `abanca`. Hay una lista de palabras normales que ignoramos.
 - `globalcloud` acaba en `lcloud`, que se ve casi igual que `icloud`. Como «cloud» es una palabra corriente, solo sospechamos si la «i» está cambiada por un número o un carácter raro, o si lo demás es un gancho, como en `lcloudlogin`.
 - `resplendent-souffle-d9c72f.netlify.app` es un nombre normal: Netlify añade un código a cada web. Por eso solo hablamos de nombres al azar si hay dos partes raras o más.
 - `santander.es` es del Ayuntamiento de Santander, no del banco. Por eso existe el campo `ajenos_legitimos`.

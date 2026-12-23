@@ -149,7 +149,7 @@ Edita [`marcas.json`](src/cazaphish/datos/marcas.json) y añade una línea:
 {"nombre": "Mi Banco", "nombres_clave": ["mibanco"], "oficiales": ["mibanco.es"]}
 ```
 
-Pon primero la web principal: es la que se recomienda al usuario.
+Pon primero la web principal: es la que se recomienda al usuario. Si el nombre se parece a una palabra corriente, como `abanca` a `banca`, añade esa palabra a `palabras_normales` en [`listas.json`](src/cazaphish/datos/listas.json). Por eso faltan marcas como Booking u Orange: su nombre es una palabra que usa mucha gente.
 
 ## Para desarrollar
 

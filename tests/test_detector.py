@@ -129,3 +129,26 @@ def test_nombres_al_azar_en_un_alojamiento_gratuito(dominio):
 )
 def test_no_confunde_nombres_corrientes_con_el_azar(dominio):
     assert "nombre_al_azar" not in [m.codigo for m in analizar(dominio).motivos]
+
+
+@pytest.mark.parametrize(
+    "dominio, marca",
+    [
+        ("roblox.com.et", "Roblox"),
+        ("aramex.track-wb.com", "Aramex"),
+        ("eng-start-terezor.pages.dev", "Trezor"),
+        ("kutxabank-acceso.example", "Kutxabank"),
+        ("mrw-envio.example", "MRW"),
+    ],
+)
+def test_marcas_anadidas_por_phishing_real(dominio, marca):
+    r = analizar(dominio)
+    assert r.marca.nombre == marca
+    assert r.nota >= 45
+
+
+@pytest.mark.parametrize(
+    "palabra", ["banca-movil", "mercado", "tresor", "revolution", "open-banking", "general-ledger"]
+)
+def test_las_marcas_nuevas_no_molestan_a_palabras_corrientes(palabra):
+    assert analizar(f"{palabra}.example").marca is None
