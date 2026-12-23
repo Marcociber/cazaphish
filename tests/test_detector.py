@@ -102,3 +102,30 @@ def test_la_nota_nunca_pasa_de_cien():
     r = analizar("pаypal-login-pago.verificar.cuenta.segura.top")
     assert sum(m.puntos for m in r.motivos) > 100
     assert r.nota == 100
+
+
+@pytest.mark.parametrize(
+    "dominio",
+    [
+        "x7k2p-9f3qz.pages.dev",
+        "as2updk-8458884365-jikamgq.pages.dev",
+        "kie3ei-3.usuario10tr7g.workers.dev",  # Una parte rara en cada etiqueta.
+    ],
+)
+def test_nombres_al_azar_en_un_alojamiento_gratuito(dominio):
+    r = analizar(dominio)
+    assert "nombre_al_azar" in [m.codigo for m in r.motivos]
+    assert r.nivel == "medio"
+
+
+@pytest.mark.parametrize(
+    "dominio",
+    [
+        "resplendent-souffle-d9c72f.netlify.app",  # El código que añade Netlify.
+        "p5-svelte5.netlify.app",
+        "ana2001-tienda24.github.io",
+        "x7k2p-9f3qz.example",  # Fuera de un alojamiento no lo miramos.
+    ],
+)
+def test_no_confunde_nombres_corrientes_con_el_azar(dominio):
+    assert "nombre_al_azar" not in [m.codigo for m in analizar(dominio).motivos]

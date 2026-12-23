@@ -4,7 +4,7 @@ import unicodedata
 from datetime import datetime
 from urllib.parse import urlencode
 
-from cazaphish import detector, juego
+from cazaphish import a_fondo, detector, juego
 from cazaphish.detector import AVISO, VEREDICTOS, Motivo, Resultado
 from cazaphish.dominio import Dominio
 from cazaphish.parecidos import tramo_distinto
@@ -362,18 +362,36 @@ def _accesos() -> Html:
     )
 
 
+def _a_fondo(r: Resultado) -> Html:
+    """Lo que se ha averiguado o, si no se ha preguntado, el botón para hacerlo."""
+    if r.hallazgos:
+        return unir(componer("<p><strong>{a}.</strong> {b}</p>", a=a, b=b) for a, b in r.hallazgos)
+    if a_fondo.por_que_no(r):
+        return Html()
+    return componer(
+        """<p><a class="boton" href="/?{consulta}">Mirar más a fondo</a></p>
+<p class="aviso">Pregunta por internet al registro de .{extension} cuándo se creó este dominio,
+y a Cloudflare si tiene correo. Verán qué dominio consultas y tu dirección IP. La página
+sospechosa no se visita.</p>""",
+        consulta=urlencode({"dominio": r.dominio.texto, "fondo": "si"}),
+        extension=r.dominio.extension,
+    )
+
+
 def _resultado(r: Resultado) -> Html:
     return componer(
         """<div class="dos"><section class="tarjeta">{anatomia}{letras}</section>
-<section class="tarjeta resumen">{nota}{oficial}<p class="aviso">{aviso}</p>
+<section class="tarjeta resumen">{nota}{oficial}{a_fondo}<p class="aviso">{aviso}</p>
 <p><a class="boton" href="/informe?{consulta}">Crear un informe</a></p></section></div>
 <section class="tarjeta">{explicacion}</section>""",
         anatomia=_anatomia(r.dominio),
         letras=_letra_a_letra(r),
         nota=_nota(r),
         oficial=_oficial(r),
+        a_fondo=_a_fondo(r),
         aviso=AVISO,
-        consulta=urlencode({"dominio": r.dominio.texto}),
+        # El informe tiene que dar la misma nota que esta página.
+        consulta=urlencode({"dominio": r.dominio.texto} | ({"fondo": "si"} if r.hallazgos else {})),
         explicacion=_explicacion(r),
     )
 
@@ -405,7 +423,7 @@ def informe(r: Resultado, fecha: datetime) -> Html:
 y elige «Guardar como PDF».</p>
 <h2><code>{dominio}</code></h2>
 <p>El dueño es <strong>{dueno}</strong>.{ascii}</p>
-{nota}{oficial}
+{nota}{oficial}{hallazgos}
 <h2>Motivos</h2>
 {explicacion}
 <h2>Para completar a mano</h2>
@@ -429,6 +447,7 @@ fraude en incibe.es/ciudadania/ayuda/reporte-de-fraude.</li>
         else "",
         nota=_nota(r),
         oficial=_oficial(r),
+        hallazgos=_a_fondo(r) if r.hallazgos else "",
         explicacion=_explicacion(r, todo_abierto=True),
         aviso=AVISO,
     )

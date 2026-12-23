@@ -52,6 +52,11 @@ class Dominio:
         """La forma que usa Internet por dentro: "ñ.es" pasa a ser "xn--ida.es"."""
         return ".".join(_a_ascii(parte) for parte in self.texto.split("."))
 
+    @property
+    def registrado(self) -> str:
+        """Lo único que se envía en el análisis a fondo: sin subdominios ni resto del enlace."""
+        return ".".join(self.ascii.split(".")[len(self.subdominios) :])
+
 
 def _a_ascii(etiqueta: str) -> str:
     if etiqueta.isascii():

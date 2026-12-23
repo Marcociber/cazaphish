@@ -92,12 +92,33 @@ CONTEXTO = {
         "La plataforma es de fiar, pero no responde de lo que sube cada usuario.",
         "Un banco o una empresa grande no te pedirá datos desde un alojamiento así.",
     ),
+    "nombre_al_azar": Senal(  # Solo en alojamientos gratuitos: con esa, suman 30.
+        "Nombre que parece generado al azar",
+        20,
+        "Varias partes del nombre son mezclas de números y letras sin sentido.",
+        "Quien monta muchas webs falsas deja que un programa invente los nombres.",
+        "Si el nombre no te dice de quién es la página, no le des ningún dato.",
+    ),
     "forma_rara": Senal(
         "Dirección enrevesada",
         5,
         "Es muy larga o tiene muchos guiones o subdominios.",
         "Cuanto más larga es, más fácil es esconder la parte importante.",
         "Localiza el dominio principal y olvida el resto.",
+    ),
+    "dominio_joven": Senal(  # Solo en el análisis a fondo.
+        "Dominio recién registrado",
+        15,
+        "Alguien lo ha registrado hace menos de tres meses.",
+        "El phishing suele estrenar dominio, porque los que usa se bloquean pronto.",
+        "Una empresa conocida tendrá un dominio con años. Una tienda nueva, quizá no.",
+    ),
+    "sin_correo": Senal(  # Solo en el análisis a fondo.
+        "Dominio sin correo",
+        10,
+        "No tiene ningún servidor preparado para recibir correo.",
+        "Una empresa casi siempre lo tiene. A un dominio de usar y tirar no le hace falta.",
+        "Es una pista débil: muchas webs pequeñas honradas tampoco tienen correo propio.",
     ),
 }
 

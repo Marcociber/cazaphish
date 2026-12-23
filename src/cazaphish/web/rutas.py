@@ -5,11 +5,12 @@ ejecuta este mismo archivo dentro del navegador.
 """
 
 import random
+from collections.abc import Callable
 from datetime import datetime
 from urllib.parse import parse_qs
 
-from cazaphish import juego
-from cazaphish.detector import analizar
+from cazaphish import a_fondo, juego
+from cazaphish.detector import Resultado, analizar
 from cazaphish.dominio import DominioInvalido
 from cazaphish.web import pagina_vistos, paginas
 
@@ -22,16 +23,24 @@ def _numero(parametros: dict[str, str], nombre: str, maximo: int, defecto: int =
     return min(int(texto), maximo)
 
 
-def responder(ruta: str, consulta: str) -> tuple[int, str]:
-    """Devuelve el código HTTP y el HTML. "consulta" es lo que va detrás de la "?"."""
+def responder(ruta: str, consulta: str, preguntar: Callable | None = None) -> tuple[int, str]:
+    """Devuelve el código HTTP y el HTML. "consulta" es lo que va detrás de la "?".
+
+    "preguntar" hace las consultas por internet. Sin él, no hay análisis a fondo.
+    """
     p = {clave: valores[0] for clave, valores in parse_qs(consulta).items()}
+
+    def estudiar(texto: str) -> Resultado:
+        resultado = analizar(texto)
+        pedido = preguntar and p.get("fondo") == "si"
+        return a_fondo.mirar(resultado, preguntar) if pedido else resultado
 
     if ruta == "/":
         texto = p.get("dominio", "")
         if not texto:
             return 200, paginas.analizar()
         try:
-            return 200, paginas.analizar(texto, analizar(texto))
+            return 200, paginas.analizar(texto, estudiar(texto))
         except DominioInvalido as error:
             return 400, paginas.analizar(texto, error=str(error))
 
@@ -40,7 +49,7 @@ def responder(ruta: str, consulta: str) -> tuple[int, str]:
         if not texto:
             return 200, paginas.pedir_informe()
         try:
-            return 200, paginas.informe(analizar(texto), datetime.now())
+            return 200, paginas.informe(estudiar(texto), datetime.now())
         except DominioInvalido as error:
             return 400, paginas.pedir_informe(texto, str(error))
 
