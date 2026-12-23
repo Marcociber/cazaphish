@@ -132,6 +132,7 @@ De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palab
 
 - **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
+- **En alojamientos gratuitos, el azar es otra pista.** Un nombre como `x7k2p-9f3qz.pages.dev` suma 20 puntos, porque parece inventado por un programa. Las vistas previas que crea Vercel para sus clientes pueden saltar también.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
 - **Solo mira el nombre y, si lo pides, su antigüedad y su correo.** No visita la página. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y el análisis a fondo, al registro de cada extensión y al DNS de Cloudflare.
 - **Nuevo no significa malo.** Una tienda honrada recién abierta saldrá como sospechosa si miras a fondo. Y un dominio antiguo no resta puntos, porque también se piratean webs con historia.

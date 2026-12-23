@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 
 from cazaphish.dominio import ALOJAMIENTOS, Dominio, cargar_json, leer_dominio
-from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos
+from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos, partes_al_azar
 from cazaphish.senales import CONTEXTO, IMITACION, MAXIMO_SIN_MARCA, Senal
 
 
@@ -282,6 +282,8 @@ def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -
         anadir("extension_abusada", f"La extensión es .{dominio.extension}.")
     if dominio.extension in ALOJAMIENTOS:
         anadir("alojamiento_gratuito", f"Está alojado en {dominio.extension}.")
+        if len(raras := partes_al_azar(dominio.etiquetas)) >= 2:
+            anadir("nombre_al_azar", f"Contiene: {', '.join(raras)}.", foco=raras)
     guiones = sum(e.count("-") for e in dominio.etiquetas)
     if guiones >= 3 or len(dominio.subdominios) >= 3 or len(dominio.texto) > 45:
         anadir(
