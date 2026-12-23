@@ -92,6 +92,13 @@ CONTEXTO = {
         "La plataforma es de fiar, pero no responde de lo que sube cada usuario.",
         "Un banco o una empresa grande no te pedirá datos desde un alojamiento así.",
     ),
+    "nombre_al_azar": Senal(  # Solo en alojamientos gratuitos: con esa, suman 30.
+        "Nombre que parece generado al azar",
+        20,
+        "Varias partes del nombre son mezclas de números y letras sin sentido.",
+        "Quien monta muchas webs falsas deja que un programa invente los nombres.",
+        "Si el nombre no te dice de quién es la página, no le des ningún dato.",
+    ),
     "forma_rara": Senal(
         "Dirección enrevesada",
         5,

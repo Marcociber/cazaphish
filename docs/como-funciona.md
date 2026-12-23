@@ -51,7 +51,16 @@ Después troceamos: en `www.mi-banco.com.es`, el nombre principal es `mi-banco` 
 - `pineapple` contiene `apple`. Con las marcas de menos de 6 letras no buscamos erratas, y solo las aceptamos pegadas a otra palabra si esa palabra es un gancho, como en `loginbbva`.
 - `correo` está a una letra de `correos`, y `finance` a una de `binance`. Hay una lista de palabras normales que ignoramos.
 - `globalcloud` acaba en `lcloud`, que se ve casi igual que `icloud`. Como «cloud» es una palabra corriente, solo sospechamos si la «i» está cambiada por un número o un carácter raro, o si lo demás es un gancho, como en `lcloudlogin`.
+- `resplendent-souffle-d9c72f.netlify.app` es un nombre normal: Netlify añade un código a cada web. Por eso solo hablamos de nombres al azar si hay dos partes raras o más.
 - `santander.es` es del Ayuntamiento de Santander, no del banco. Por eso existe el campo `ajenos_legitimos`.
+
+### Nombres al azar en alojamientos gratuitos
+
+En pages.dev o Vercel, publicar es gratis y se hace con un programa, así que quien monta phishing en cadena usa nombres como `izld0v-gyd-jv5x`. Buscamos partes con un número seguido de una letra, o con siete cifras seguidas.
+
+Lo medimos el 23 de diciembre de 2026. De 179 webs de phishing alojadas gratis (lista de OpenPhish), avisábamos en 33 y ahora en 83. De 637 webs honradas de esos alojamientos, sacadas del catálogo de npm, avisábamos en 3 y ahora en 5: las dos nuevas son vistas previas de Vercel. La regla se ajustó con esos mismos datos, así que en otros días puede acertar menos.
+
+**Lo que no ve.** Otros 58 usaban palabras inventadas que se pueden pronunciar, como `zavmari-kavdani-mavzelo`. Se podrían detectar porque repiten letras raras, pero la regla castigaría también a idiomas como el euskera o el croata.
 
 ## 4. `senales.py` y `datos/`: lo que se puede ajustar
 

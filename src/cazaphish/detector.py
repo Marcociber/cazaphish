@@ -1,5 +1,6 @@
 """Paso 3: el detector. Recibe un dominio y devuelve una nota de 0 a 100 con motivos."""
 
+import re
 from dataclasses import dataclass
 
 from cazaphish.dominio import ALOJAMIENTOS, Dominio, cargar_json, leer_dominio
@@ -249,6 +250,16 @@ def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> lis
     return sorted(g for g in vistos if not any(g != otro and g in otro for otro in vistos))
 
 
+def _partes_al_azar(dominio: Dominio) -> tuple[str, ...]:
+    """Partes con un número seguido de una letra ("jv5x") o con siete cifras seguidas.
+
+    Una sola no basta: Netlify, Vercel o Heroku añaden una a los nombres de sus clientes.
+    Un número al final tampoco cuenta, porque es muy normal: "ana2001", "tienda24".
+    """
+    partes = "-".join(dominio.etiquetas).split("-")
+    return tuple(p for p in partes if re.search(r"[0-9][a-z]|[0-9]{7}", p))
+
+
 def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[Motivo]:
     motivos = []
 
@@ -264,6 +275,8 @@ def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -
         anadir("extension_abusada", f"La extensión es .{dominio.extension}.")
     if dominio.extension in ALOJAMIENTOS:
         anadir("alojamiento_gratuito", f"Está alojado en {dominio.extension}.")
+        if len(raras := _partes_al_azar(dominio)) >= 2:
+            anadir("nombre_al_azar", f"Contiene: {', '.join(raras)}.", foco=raras)
     guiones = sum(e.count("-") for e in dominio.etiquetas)
     if guiones >= 3 or len(dominio.subdominios) >= 3 or len(dominio.texto) > 45:
         anadir(
