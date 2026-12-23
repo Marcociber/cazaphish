@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import datetime
 from urllib.parse import parse_qs
 
-from cazaphish import antiguedad, juego
+from cazaphish import a_fondo, juego
 from cazaphish.detector import Resultado, analizar
 from cazaphish.dominio import DominioInvalido
 from cazaphish.web import pagina_vistos, paginas
@@ -26,14 +26,14 @@ def _numero(parametros: dict[str, str], nombre: str, maximo: int, defecto: int =
 def responder(ruta: str, consulta: str, preguntar: Callable | None = None) -> tuple[int, str]:
     """Devuelve el código HTTP y el HTML. "consulta" es lo que va detrás de la "?".
 
-    "preguntar" consulta el registro de un dominio. Sin él, no hay análisis a fondo.
+    "preguntar" hace las consultas por internet. Sin él, no hay análisis a fondo.
     """
     p = {clave: valores[0] for clave, valores in parse_qs(consulta).items()}
 
     def estudiar(texto: str) -> Resultado:
         resultado = analizar(texto)
-        a_fondo = preguntar and p.get("fondo") == "si"
-        return antiguedad.mirar(resultado, preguntar) if a_fondo else resultado
+        pedido = preguntar and p.get("fondo") == "si"
+        return a_fondo.mirar(resultado, preguntar) if pedido else resultado
 
     if ruta == "/":
         texto = p.get("dominio", "")

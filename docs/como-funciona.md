@@ -92,8 +92,8 @@ GitHub Pages solo sirve archivos: no puede ejecutar Python. La solución es [Pyo
 
 `app.js` carga Pyodide y el código de `src/cazaphish`, y llama a la misma función de `rutas.py` que usa el servidor local. Así hay un solo motor y las dos versiones dan siempre la misma nota.
 
-- **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas. Si pulsas «Mirar más a fondo», el dominio sí llega al registro de su extensión.
-- **Seguridad.** La política solo deja conectarse a la lista de IANA y a seis registros que hemos comprobado. Permite solo el JavaScript de nuestra propia página y Pyodide, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
+- **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas. Si pulsas «Mirar más a fondo», el dominio sí llega al registro de su extensión y a Cloudflare.
+- **Seguridad.** La política solo deja conectarse a la lista de IANA, al DNS de Cloudflare y a seis registros que hemos comprobado. Permite solo el JavaScript de nuestra propia página y Pyodide, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
 
 ## 6. `juego.py`: los dos juegos
 
@@ -130,18 +130,29 @@ Es un archivo SQLite, que ya viene con Python. Los datos van siempre separados d
 ## 8. Mirar más a fondo
 
 ```text
-resultado → antiguedad.py → registros.py → antiguedad.py → resultado con más datos
-            ¿a quién        hace la         ¿qué ha
-            pregunto?       consulta        respondido?
+                        ┌→ antiguedad.py → ¿cuándo se registró?
+resultado → a_fondo.py ─┤                                       → resultado con más datos
+                        └→ correo.py     → ¿tiene correo?
 ```
+
+`a_fondo.py` decide si merece la pena preguntar y junta las dos respuestas. Cada uno de los otros dos sabe a qué dirección preguntar y cómo entender lo que responden. La consulta la hace `registros.py`.
+
+### `antiguedad.py`
 
 **RDAP.** Cada extensión tiene un registro que apunta quién vende cada dominio y cuándo. RDAP es la forma común de preguntarle, y responde en JSON. IANA publica la lista de qué servidor lleva cada extensión, así que no hay direcciones escritas en el código.
 
 **Por qué funciona.** Los dominios de phishing se bloquean pronto, así que quien los usa tiene que estrenar otros. Lo medimos el 23 de diciembre de 2026 con la lista pública de OpenPhish: de 96 dominios propios, el nombre solo delataba 9; con la antigüedad, 29. Es una muestra pequeña y de un solo día. No sirve con los alojamientos gratuitos, que eran 179 de los 276 dominios de la lista.
 
-**Decisiones:**
+### `correo.py`
 
-- **`antiguedad.py` no usa la red.** Recibe `preguntar`, una función que hace la consulta. El programa instalado le pasa la de `registros.py`, y la versión pública, una respuesta que ha pedido antes el navegador. En los tests le pasamos una falsa.
+**Registros MX.** El DNS no solo dice en qué servidor está una web: los registros MX dicen cuál recibe el correo del dominio. De esos 96 dominios, 65 no tenían ninguno. En un grupo de comparación de 100 webs honradas, casi todas pequeñas y de programadores, eran 18.
+
+**Por qué solo 10 puntos.** Con 15 avisaría en 3 dominios de phishing más, pero también en 4 honrados del grupo de comparación, donde ahora no avisa en ninguno. No compensa. Sirve para reforzar otras señales.
+
+### Decisiones
+
+- **Estos tres archivos no usan la red.** `a_fondo.py` recibe `preguntar`, una función que hace la consulta. El programa instalado le pasa la de `registros.py`, y la versión pública, las respuestas que ha pedido antes el navegador. En los tests le pasamos una falsa.
+- **Se pregunta a Cloudflare y no al propio dominio.** Así su dueño no ve tu dirección IP.
 - **Se envía lo mínimo.** Solo el dominio registrado, sin subdominios ni ruta: un enlace de phishing puede llevar dentro el correo de la víctima.
 - **Si falla, se dice.** No saber la fecha no suma ni resta. Tratar un fallo como buena señal sería peligroso.
 - **30 puntos con menos de un mes.** Es justo lo que hace falta para llegar a «Sospechoso». Sin imitar a una marca nunca llega a «Muy sospechoso», porque el tope es 40.
@@ -155,7 +166,8 @@ resultado → antiguedad.py → registros.py → antiguedad.py → resultado con
 - `test_cli.py` bloquea la red durante la prueba: si el programa intentara conectarse, el test fallaría.
 - `test_certificados.py` fabrica certificados mínimos y los estropea al azar miles de veces: solo se admite un error controlado.
 - `test_registros.py` prueba respuestas raras, enormes o cortadas, sin conectarse.
-- `test_antiguedad.py` prueba qué se envía, los puntos y las respuestas rotas, sin conectarse.
+- `test_antiguedad.py` y `test_correo.py` prueban qué se envía, los puntos y las respuestas rotas, sin conectarse.
+- `test_a_fondo.py` prueba el recorrido completo con un Internet falso.
 - `test_vigilante.py` usa un registro falso para simular cortes, atrasos y bloques dañados.
 - `test_historial.py` guarda, lee y borra en una carpeta temporal.
 - `test_juego.py` comprueba que el detector está de acuerdo con la solución de cada ronda.
@@ -167,7 +179,7 @@ resultado → antiguedad.py → registros.py → antiguedad.py → resultado con
 
 **¿Por qué no visitas la página?** Avisarías al atacante, podrías descargar algo peligroso y la herramienta dejaría de funcionar sin conexión.
 
-**¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish estudia el nombre y, si lo pides, su antigüedad: sabe mucho menos, pero funciona sin conexión, no envía nada si no se lo pides y explica cada punto de la nota.
+**¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish estudia el nombre y, si lo pides, su antigüedad y su correo: sabe mucho menos, pero funciona sin conexión, no envía nada si no se lo pides y explica cada punto de la nota.
 
 **¿Por qué no usas Kafka para el streaming?** Kafka reparte muchos mensajes entre muchos programas. Aquí hay uno solo, y el propio registro ya guarda los datos en orden: si paramos, basta con recordar por qué bloque íbamos.
 

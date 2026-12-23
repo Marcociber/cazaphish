@@ -1,7 +1,8 @@
 """La red. Es el único archivo que se conecta a Internet.
 
 Solo habla con dos listas oficiales y con los registros que aparecen en ellas: los de
-certificados y, si pides un análisis a fondo, los que apuntan quién registra cada dominio.
+certificados y, si pides un análisis a fondo, los que apuntan cuándo se crea cada dominio.
+El análisis a fondo pregunta también al DNS de Cloudflare.
 Nunca con los dominios que se analizan.
 """
 
@@ -9,12 +10,13 @@ import json
 import urllib.error
 import urllib.request
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from http.client import HTTPException
 
-from cazaphish import __version__, antiguedad
+from cazaphish import __version__, antiguedad, correo
 from cazaphish.dominio import Dominio
 
 LISTA_OFICIAL = "https://www.gstatic.com/ct/log_list/v3/log_list.json"
@@ -62,12 +64,17 @@ def _descomprimir(datos: bytes) -> bytes:
     return resultado
 
 
-def descargar(url: str) -> tuple[bytes, int]:
+def descargar(url: str, formato: str = "*/*") -> tuple[bytes, int]:
     """Devuelve el contenido y los bytes que han viajado por la red."""
     if not url.startswith("https://"):
         raise ErrorDeRed("La dirección de un registro no usa HTTPS.")
     peticion = urllib.request.Request(
-        url, headers={"User-Agent": f"cazaphish/{__version__}", "Accept-Encoding": "gzip"}
+        url,
+        headers={
+            "User-Agent": f"cazaphish/{__version__}",
+            "Accept": formato,
+            "Accept-Encoding": "gzip",
+        },
     )
     try:
         with _navegador.open(peticion, timeout=_ESPERA) as respuesta:
@@ -134,12 +141,20 @@ def _lista_de_antiguedad() -> str:
     return descargar(antiguedad.LISTA_OFICIAL)[0].decode()
 
 
-def consultar_antiguedad(d: Dominio) -> tuple[int, str]:
-    """Pregunta cuándo se registró un dominio. Devuelve el código HTTP y la respuesta."""
+def _preguntar(preparar: Callable[[], str], formato: str = "*/*") -> tuple[int, str]:
+    """Devuelve el código HTTP y la respuesta. "preparar" da la dirección, o "" si no hay."""
     try:
-        url = antiguedad.a_quien_preguntar(_lista_de_antiguedad(), d)
-        return (200, descargar(url)[0].decode()) if url else (antiguedad.SIN_SERVIDOR, "")
+        url = preparar()
+        return (200, descargar(url, formato)[0].decode()) if url else (antiguedad.SIN_SERVIDOR, "")
     except ErrorDeRed as error:
         return getattr(error.__cause__, "code", 503), ""
     except (ValueError, KeyError, TypeError):
         return 503, ""  # La lista o la respuesta no se entienden.
+
+
+def consultar(d: Dominio) -> tuple[tuple[int, str], tuple[int, str]]:
+    """Las dos preguntas del análisis a fondo: al registro de la extensión y al DNS."""
+    return (
+        _preguntar(lambda: antiguedad.direccion(_lista_de_antiguedad(), d)),
+        _preguntar(lambda: correo.direccion(d), correo.FORMATO),
+    )
