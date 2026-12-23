@@ -60,6 +60,7 @@ cazaphish analizar uno.com dos.com            # o varios a la vez
 cazaphish analizar --a-fondo ejemplo.com      # además, mira su antigüedad y su correo
 cazaphish vigilar                             # busca sospechosos en certificados nuevos
 cazaphish vistos                              # los que ha ido guardando
+cazaphish telegram                            # conecta tu bot de Telegram (en pruebas)
 ```
 
 | Nota | Resultado |
@@ -134,7 +135,7 @@ De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palab
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
 - **En alojamientos gratuitos, el azar es otra pista.** Un nombre como `x7k2p-9f3qz.pages.dev` suma 20 puntos, porque parece inventado por un programa. Las vistas previas que crea Vercel para sus clientes pueden saltar también.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
-- **Solo mira el nombre y, si lo pides, su antigüedad y su correo.** No visita la página. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y el análisis a fondo, al registro de cada extensión y al DNS de Cloudflare.
+- **Solo mira el nombre y, si lo pides, su antigüedad y su correo.** No visita la página. Solo se conectan a internet `vigilar`, a los registros públicos de certificados; el análisis a fondo, al registro de cada extensión y al DNS de Cloudflare; y `telegram`, a Telegram.
 - **Nuevo no significa malo.** Una tienda honrada recién abierta saldrá como sospechosa si miras a fondo. Y un dominio antiguo no resta puntos, porque también se piratean webs con historia.
 - **`vigilar` no lo ve todo.** Lee los registros de un solo operador, y cada certificado se apunta solo en algunos. Si tu conexión no da abasto, se salta una parte y te lo dice.
 - **`vigilar` gasta datos:** alrededor de 1 GB por hora. Cuidado si usas el móvil para conectarte.
