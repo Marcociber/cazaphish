@@ -61,11 +61,12 @@ La lista de extensiones sale de los [datos de Cybercrime Information Center](htt
 
 ## 5. `web/`: el panel
 
-Usa el servidor que ya trae Python. No es para publicar en Internet, sino para una persona en su propio ordenador. Está dividido en cuatro archivos:
+Usa el servidor que ya trae Python. No es para publicar en Internet, sino para una persona en su propio ordenador. Está dividido en cinco archivos:
 
 - `servidor.py` recibe la petición de la red y envía la respuesta.
 - `rutas.py` decide qué página toca. No usa la red.
 - `paginas.py` convierte los datos en HTML.
+- `pagina_vistos.py` es la página «Recién vistos». El historial lo lee `servidor.py`, porque la versión pública no puede: allí esa página explica cómo instalar el programa.
 - `html.py` escapa los datos.
 
 **Dos defensas contra la inyección de código (XSS).** Si alguien analiza `<script>…`, hay que mostrar ese texto y no ejecutarlo.

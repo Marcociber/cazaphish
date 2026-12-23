@@ -4,17 +4,22 @@ Solo escucha en 127.0.0.1: desde otro ordenador no se puede entrar.
 """
 
 import os
+import sqlite3
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlsplit
 
+from cazaphish import historial
+from cazaphish.web import pagina_vistos
 from cazaphish.web.rutas import responder
 
 _ESTATICOS = {
     "/estilos.css": ("estilos.css", "text/css; charset=utf-8"),
     "/icono.svg": ("icono.svg", "image/svg+xml"),
 }
+
+_MAXIMO_VISTOS = 100
 
 _CABECERAS = {
     # No hay JavaScript, y el navegador tiene orden de no ejecutarlo. Si algún día se nos
@@ -43,6 +48,14 @@ def hosts_permitidos(puerto: int) -> set[str]:
     return hosts
 
 
+def _responder_vistos() -> tuple[int, str]:
+    try:
+        lista = historial.ultimos(_MAXIMO_VISTOS, historial.ruta_por_defecto())
+    except (OSError, sqlite3.Error):
+        return 500, pagina_vistos.historial_ilegible()
+    return 200, pagina_vistos.vistos(lista)
+
+
 class _Manejador(BaseHTTPRequestHandler):
     timeout = 10  # Segundos. Evita que una conexión a medias ocupe un hilo para siempre.
 
@@ -56,7 +69,9 @@ class _Manejador(BaseHTTPRequestHandler):
             carpeta = resources.files("cazaphish.web") / "estaticos"
             self._enviar(200, (carpeta / archivo).read_text(encoding="utf-8"), tipo)
             return
-        self._enviar(*responder(url.path, url.query), "text/html; charset=utf-8")
+        es_vistos = url.path == "/vistos"
+        pagina = _responder_vistos() if es_vistos else responder(url.path, url.query)
+        self._enviar(*pagina, "text/html; charset=utf-8")
 
     def _enviar(self, codigo: int, texto: str, tipo: str) -> None:
         cuerpo = texto.encode("utf-8", errors="replace")
