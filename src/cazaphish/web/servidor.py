@@ -16,16 +16,20 @@ from cazaphish.web.rutas import responder
 
 _ESTATICOS = {
     "/estilos.css": ("estilos.css", "text/css; charset=utf-8"),
+    "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
     "/icono.svg": ("icono.svg", "image/svg+xml"),
+    "/atkinson-next.woff2": ("atkinson-next.woff2", "font/woff2"),
+    "/atkinson-mono.woff2": ("atkinson-mono.woff2", "font/woff2"),
 }
 
 _MAXIMO_VISTOS = 100
 
 _CABECERAS = {
-    # No hay JavaScript, y el navegador tiene orden de no ejecutarlo. Si algún día se nos
-    # colara un texto sin escapar, seguiría sin poder hacer nada.
+    # El navegador solo ejecuta /panel.js, que es nuestro. Nada escrito dentro de la página
+    # ni traído de otra web: si se nos colara un texto sin escapar, no podría hacer nada.
     "Content-Security-Policy": (
-        "default-src 'none'; style-src 'self'; img-src 'self'; "
+        "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; "
+        "font-src 'self'; img-src 'self'; "
         "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
@@ -67,14 +71,15 @@ class _Manejador(BaseHTTPRequestHandler):
         if url.path in _ESTATICOS:
             archivo, tipo = _ESTATICOS[url.path]
             carpeta = resources.files("cazaphish.web") / "estaticos"
-            self._enviar(200, (carpeta / archivo).read_text(encoding="utf-8"), tipo)
+            self._enviar(200, (carpeta / archivo).read_bytes(), tipo)
             return
         es_vistos = url.path == "/vistos"
         pagina = _responder_vistos() if es_vistos else responder(url.path, url.query)
         self._enviar(*pagina, "text/html; charset=utf-8")
 
-    def _enviar(self, codigo: int, texto: str, tipo: str) -> None:
-        cuerpo = texto.encode("utf-8", errors="replace")
+    def _enviar(self, codigo: int, cuerpo: str | bytes, tipo: str) -> None:
+        if isinstance(cuerpo, str):
+            cuerpo = cuerpo.encode("utf-8", errors="replace")
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(cuerpo)))

@@ -20,6 +20,7 @@ class Motivo:
     codigo: str
     puntos: int
     detalle: str
+    foco: tuple[str, ...] = ()  # Las partes del dominio que lo provocan.
 
     @property
     def senal(self) -> Senal:
@@ -34,6 +35,8 @@ class Resultado:
     marca: Marca | None = None
     motivos: tuple[Motivo, ...] = ()
     aclaracion: str = ""
+    # El trozo del dominio y la marca que imita, si se pueden comparar letra a letra.
+    parecido: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -103,7 +106,9 @@ def analizar(texto: str, marcas: tuple[Marca, ...] = MARCAS) -> Resultado:
 
     nota = min(sum(m.puntos for m in motivos), 100 if coincidencia else MAXIMO_SIN_MARCA)
     marca = coincidencia.marca if coincidencia else None
-    return Resultado(dominio, nota, nivel_de(nota), marca, tuple(motivos))
+    return Resultado(
+        dominio, nota, nivel_de(nota), marca, tuple(motivos), parecido=_parecido(coincidencia)
+    )
 
 
 def _pertenece(dominio: str, base: str) -> bool:
@@ -203,6 +208,13 @@ def _buscar_imitacion(dominio: Dominio, marcas: tuple[Marca, ...]) -> _Coinciden
     return max(encontradas, key=lambda c: (IMITACION[c.codigo].puntos, len(c.clave)), default=None)
 
 
+def _parecido(c: _Coincidencia | None) -> tuple[str, str] | None:
+    if c is None or c.codigo not in ("caracteres_parecidos", "erratas"):
+        return None
+    # Si el trozo es mucho más largo, comparar letra a letra no enseña nada.
+    return (c.trozo, c.clave) if abs(len(c.trozo) - len(c.clave)) <= 2 else None
+
+
 def _explicar(c: _Coincidencia, dominio: Dominio) -> Motivo:
     detalle = {
         "caracteres_parecidos": f"«{c.trozo}» se ve casi igual que «{c.clave}».",
@@ -215,7 +227,9 @@ def _explicar(c: _Coincidencia, dominio: Dominio) -> Motivo:
         "marca_con_anadidos": f"Une «{c.clave}» a otras palabras: «{c.etiqueta}».",
         "marca_incrustada": f"«{c.trozo}» contiene «{c.clave}».",
     }[c.codigo]
-    return Motivo(c.codigo, IMITACION[c.codigo].puntos, f"{detalle} Marca: {c.marca.nombre}.")
+    foco = c.clave if c.codigo == "marca_incrustada" else c.trozo
+    puntos = IMITACION[c.codigo].puntos
+    return Motivo(c.codigo, puntos, f"{detalle} Marca: {c.marca.nombre}.", (foco,))
 
 
 def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[str]:
@@ -238,12 +252,12 @@ def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> lis
 def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[Motivo]:
     motivos = []
 
-    def anadir(codigo: str, detalle: str, extra: int = 0) -> None:
-        motivos.append(Motivo(codigo, CONTEXTO[codigo].puntos + extra, detalle))
+    def anadir(codigo: str, detalle: str, extra: int = 0, foco: tuple[str, ...] = ()) -> None:
+        motivos.append(Motivo(codigo, CONTEXTO[codigo].puntos + extra, detalle, foco))
 
     if ganchos := _buscar_ganchos(dominio, coincidencia):
         extra = 10 if len(ganchos) > 1 else 0
-        anadir("palabras_gancho", f"Contiene: {', '.join(ganchos)}.", extra)
+        anadir("palabras_gancho", f"Contiene: {', '.join(ganchos)}.", extra, tuple(ganchos))
     if any(mezcla_alfabetos(etiqueta) for etiqueta in dominio.etiquetas):
         anadir("alfabetos_mezclados", f"Escrito sin camuflaje es {dominio.ascii}")
     if dominio.extension in _EXTENSIONES_ABUSADAS:

@@ -32,7 +32,8 @@ def vistos(lista: list[Visto]) -> Html:
         cuerpo = componer("<p>Todavía no hay ninguno.</p>" + _COMO_VIGILAR)
     return _con_portada(
         componer(
-            '<section>{cuerpo}<p><a class="boton" href="{ruta}">Actualizar</a></p></section>',
+            """<section class="tarjeta">{cuerpo}
+<p><a class="boton" href="{ruta}">Actualizar</a></p></section>""",
             cuerpo=cuerpo,
             ruta=_RUTA,
         )
@@ -42,9 +43,8 @@ def vistos(lista: list[Visto]) -> Html:
 def _fila(v: Visto) -> Html:
     nivel = nivel_de(v.nota)
     return componer(
-        """<li><strong>{dominio}</strong><br>
-<b class="{nivel}">{nota} de 100 · {veredicto}</b><br>
-{marca}{motivo}. Visto el {fecha}.
+        """<li data-nota="{nota}"><b class="{nivel}">{nota}</b><p><strong>{dominio}</strong><br>
+{veredicto}. {marca}{motivo}. Visto el {fecha}.</p>
 <a href="/?{consulta}">Ver la explicación</a></li>""",
         dominio=desactivar(v.dominio),
         nivel=nivel,
@@ -60,8 +60,9 @@ def _fila(v: Visto) -> Html:
 def historial_ilegible() -> Html:
     return _con_portada(
         componer(
-            '<section><p class="error" role="alert">No puedo leer el historial. Puedes '
-            "borrarlo con <code>cazaphish vistos --borrar</code> y empezar de nuevo.</p></section>"
+            '<section class="tarjeta"><p class="error" role="alert">No puedo leer el historial. '
+            "Puedes borrarlo con <code>cazaphish vistos --borrar</code> y empezar de nuevo."
+            "</p></section>"
         )
     )
 
@@ -70,7 +71,7 @@ def solo_instalado() -> Html:
     """La versión pública se ejecuta en el navegador, que no puede leer los registros."""
     return _con_portada(
         componer(
-            """<section>
+            """<section class="tarjeta">
 <p>Esta parte necesita el programa instalado en tu ordenador.</p>
 <p><a class="boton" href="https://github.com/Marcociber/cazaphish#instalación-en-3-pasos">Cómo
 instalarlo</a></p>
@@ -80,9 +81,9 @@ instalarlo</a></p>
 
 
 def _con_portada(cuerpo: Html) -> Html:
-    contenido = componer(
-        """<section class="portada"><h1>Recién vistos</h1>
-<p>Dominios sospechosos que acaban de aparecer en certificados de Internet.</p></section>{cuerpo}""",
-        cuerpo=cuerpo,
+    return _pagina(
+        _RUTA,
+        "Recién vistos",
+        "Dominios sospechosos que acaban de aparecer en certificados de Internet.",
+        cuerpo,
     )
-    return _pagina("Recién vistos", _RUTA, contenido)

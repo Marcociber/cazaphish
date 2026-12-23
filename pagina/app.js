@@ -17,16 +17,22 @@ async function cargarMotor() {
   return python.pyimport("cazaphish.web.rutas").responder;
 }
 
-function mostrar(responder) {
-  const [ruta, consulta = ""] = (location.hash.slice(1) || "/").split(/\?(.*)/s);
+function pedir(responder, direccion) {
+  const [ruta, consulta = ""] = direccion.split(/\?(.*)/s);
   const respuesta = responder(ruta, consulta);
   const html = respuesta.get(1);
   respuesta.destroy();
+  return html;
+}
+
+function mostrar(responder) {
+  const html = pedir(responder, location.hash.slice(1) || "/");
 
   // DOMParser no ejecuta scripts, y la política de seguridad de index.html tampoco los deja.
   const pagina = new DOMParser().parseFromString(html, "text/html");
   document.title = pagina.title;
   document.body.replaceChildren(...pagina.body.childNodes);
+  Panel.preparar();
   scrollTo(0, 0);
 }
 
@@ -52,6 +58,7 @@ function irA(direccion) {
 
 try {
   const responder = await cargarMotor();
+  Panel.pedir = async (direccion) => pedir(responder, direccion);
   escucharClics();
   addEventListener("hashchange", () => mostrar(responder));
   mostrar(responder);

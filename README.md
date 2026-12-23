@@ -96,10 +96,11 @@ Los sospechosos se guardan solo en tu ordenador. `cazaphish vistos --borrar` eli
 - **¿Real o phishing?:** seis enlaces por partida, con la explicación después de cada respuesta.
 - **Engaña a Cazaphish:** inventas un dominio falso y te dice qué te ha delatado, o descubres un punto ciego.
 - **Informe:** el resultado, los datos del incidente para completar a mano y qué hacer. Se guarda en PDF desde el propio navegador.
+- **Colores y accesos:** compón los colores del panel y elige qué accesos quieres en el inicio.
 
 Los juegos usan marcas inventadas y la extensión `.example`, que nadie puede registrar.
 
-Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), no usa JavaScript y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
+Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), no carga nada de otras webs y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
 
 ## Qué detecta
 
@@ -155,6 +156,8 @@ python -m http.server --bind 127.0.0.1 --directory _site
 ```
 
 En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado paso a paso.
+
+La letra es [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), con su [licencia OFL](src/cazaphish/web/estaticos/atkinson-licencia.txt). Está pensada para que no se confundan el 1, la l y la I.
 
 ## Próximas fases
 

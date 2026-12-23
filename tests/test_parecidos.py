@@ -1,6 +1,6 @@
 import pytest
 
-from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos
+from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos, tramo_distinto
 
 
 @pytest.mark.parametrize("copia", ["paypa1", "paypai", "páypal", "pаypal", "раураl"])
@@ -30,3 +30,16 @@ def test_mezcla_alfabetos():
     assert mezcla_alfabetos("аmazon")
     assert not mezcla_alfabetos("españa")
     assert not mezcla_alfabetos("почта")
+
+
+@pytest.mark.parametrize(
+    ("falso", "bueno", "esperado"),
+    [
+        ("1uzbrava", "luzbrava", (0, 7)),
+        ("netfliix", "netflix", (6, 1)),
+        ("igual", "igual", (5, 0)),
+        ("abc", "xyz", (0, 0)),
+    ],
+)
+def test_tramo_distinto(falso, bueno, esperado):
+    assert tramo_distinto(falso, bueno) == esperado

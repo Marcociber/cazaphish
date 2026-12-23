@@ -1,4 +1,5 @@
 import http.client
+import re
 import sqlite3
 import subprocess
 import sys
@@ -31,7 +32,7 @@ def pedir(servidor):
         conexion = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
         conexion.request(metodo, ruta, headers={"Host": host} if host else {})
         respuesta = conexion.getresponse()
-        texto = respuesta.read().decode()
+        texto = respuesta.read().decode(errors="replace")
         conexion.close()
         return respuesta, texto
 
@@ -62,7 +63,7 @@ def test_analiza_un_dominio(pedir):
 def test_un_texto_malicioso_se_muestra_pero_no_se_ejecuta(pedir, ruta):
     respuesta, texto = pedir(ruta + quote(ATAQUE))
     assert respuesta.status == 400
-    assert "<script" not in texto
+    assert "<script>" not in texto
     assert "&lt;script&gt;" in texto
 
 
@@ -73,10 +74,32 @@ def test_cabeceras_de_seguridad(pedir, ruta):
     respuesta, _ = pedir(ruta)
     politica = respuesta.getheader("Content-Security-Policy")
     assert "default-src 'none'" in politica
-    assert "script-src" not in politica
+    assert "script-src 'self';" in politica
     assert "unsafe" not in politica
     assert respuesta.getheader("X-Content-Type-Options") == "nosniff"
     assert respuesta.getheader("Referrer-Policy") == "no-referrer"
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    ["/", "/?dominio=1uzbrava.example", "/vistos", "/jugar", "/reto", "/colores", "/informe"],
+)
+def test_las_paginas_cumplen_la_politica(pedir, ruta):
+    """El navegador ignoraría en silencio un estilo o un script escrito dentro de la página."""
+    respuesta, texto = pedir(ruta)
+    assert respuesta.status == 200
+    assert texto.count("<script") == texto.count('<script src="/panel.js"></script>') == 1
+    assert "<style" not in texto
+    assert not re.search(r"\s(style|on\w+)=", texto)
+
+
+def test_todo_lo_que_carga_la_pagina_existe(pedir):
+    pagina, estilos = pedir("/")[1], pedir("/estilos.css")[1]
+    recursos = re.findall(r'(?:src|rel="[^"]*" href)="(/[^"]+)"', pagina)
+    recursos += ["/" + r for r in re.findall(r'url\("([^"]+)"\)', estilos)]
+    assert len(recursos) == 5
+    for recurso in recursos:
+        assert pedir(recurso)[0].status == 200
 
 
 def test_solo_escucha_en_este_ordenador(servidor):
@@ -136,6 +159,21 @@ def test_el_reto(pedir):
     assert "punto ciego" in pedir("/reto?nombre=patata")[1]
 
 
+def test_compara_letra_a_letra(pedir):
+    _, texto = pedir("/?dominio=paypa1.example")
+    assert '<b class="cambia">1</b>' in texto
+    assert '<b class="original">l</b>' in texto
+    assert "es un número" in texto
+    assert "Letra a letra" not in pedir("/?dominio=www.correos.es")[1]
+
+
+def test_la_boya_y_los_motivos_llevan_sus_datos(pedir):
+    _, texto = pedir("/?dominio=santander.acceso-clientes.example")
+    assert 'id="mar" data-nota="75"' in texto
+    assert 'data-foco="santander"' in texto
+    assert 'data-foco="acceso clientes"' in texto
+
+
 def test_el_informe(pedir):
     _, texto = pedir("/informe?dominio=dgt-multa-pago.example")
     for esperado in ("Guardar como PDF", "017", "no es un peritaje", "dgt-multa-pago.example"):
@@ -170,7 +208,7 @@ def test_recien_vistos_escapa_un_historial_manipulado(pedir, ruta_historial):
     with sqlite3.connect(ruta_historial) as conexion:
         conexion.execute("UPDATE vistos SET dominio = ?, motivo = ?", (ATAQUE, ATAQUE))
     conexion.close()
-    assert "<script" not in pedir("/vistos")[1]
+    assert "<script>" not in pedir("/vistos")[1]
 
 
 def test_recien_vistos_con_el_historial_danado(pedir, ruta_historial):
