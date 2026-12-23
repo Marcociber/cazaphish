@@ -59,6 +59,7 @@ cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
 cazaphish analizar uno.com dos.com            # o varios a la vez
 cazaphish vigilar                             # busca sospechosos en certificados nuevos
 cazaphish vistos                              # los que ha ido guardando
+cazaphish telegram                            # conecta tu bot de Telegram (en pruebas)
 ```
 
 | Nota | Resultado |
@@ -120,7 +121,7 @@ De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palab
 - **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
-- **Solo mira el nombre.** No visita la página ni consulta el DNS. El único comando que se conecta a internet es `vigilar`, y solo a los registros públicos de certificados.
+- **Solo mira el nombre.** No visita la página ni consulta el DNS. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y `telegram`, a Telegram.
 - **`vigilar` no lo ve todo.** Lee los registros de un solo operador, y cada certificado se apunta solo en algunos. Si tu conexión no da abasto, se salta una parte y te lo dice.
 - **`vigilar` gasta datos:** alrededor de 1 GB por hora. Cuidado si usas el móvil para conectarte.
 - **`vigilar` se fía del registro.** Usa HTTPS, pero no comprueba la firma criptográfica de lo que recibe.

@@ -2,13 +2,15 @@
 
 import argparse
 import os
+import secrets
 import sqlite3
 import sys
 import textwrap
 import time
 from datetime import datetime
+from getpass import getpass
 
-from cazaphish import __version__, historial
+from cazaphish import __version__, historial, telegram
 from cazaphish.detector import AVISO, VEREDICTOS, Resultado, analizar
 from cazaphish.dominio import DominioInvalido, desactivar
 from cazaphish.registros import ErrorDeRed
@@ -176,6 +178,39 @@ def _comando_vistos(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comando_telegram(args: argparse.Namespace) -> int:
+    ruta = telegram.ruta_por_defecto()
+    try:
+        if args.borrar:
+            telegram.borrar(ruta)
+            print("Clave borrada de este ordenador.")
+            print("Para anularla del todo, envía /revoke a @BotFather.")
+            return 0
+        print("\n  1. En Telegram, abre https://t.me/BotFather y envíale /newbot.")
+        print("  2. Copia la clave que te da y pégala aquí. No se verá al pegarla.\n")
+        clave = getpass("  Clave del bot: ").strip()
+        bot = telegram.nombre_del_bot(clave)
+        codigo = secrets.token_urlsafe(16)
+        print(f"\n  3. Abre este enlace y pulsa «Iniciar»: https://t.me/{bot}?start={codigo}")
+        print(f"     Desde otro dispositivo, envía a @{bot}: /start {codigo}")
+        print("\n  Espero 3 minutos. Ctrl+C para cancelar.", flush=True)
+        chat = telegram.esperar_inicio(clave, codigo)
+        telegram.enviar(clave, chat, "🎣 Cazaphish está conectado. Esto es una prueba.")
+        telegram.guardar(clave, chat, ruta)
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelado. No he guardado nada.")
+        return 1
+    except telegram.ErrorDeTelegram as error:
+        print(f"\n{error}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"\nNo puedo usar el archivo {ruta}: {error.strerror}", file=sys.stderr)
+        return 1
+    print(f"\n  Listo: te he enviado un mensaje de prueba. La clave está en {ruta}")
+    print("  No compartas ese archivo. Para quitarla: cazaphish telegram --borrar")
+    return 0
+
+
 def _comando_web(args: argparse.Namespace) -> int:
     try:
         servidor.iniciar(args.puerto, abrir_navegador=not args.sin_navegador)
@@ -230,6 +265,10 @@ def _crear_parser() -> argparse.ArgumentParser:
     p.add_argument("--cantidad", type=_entre(1, 1000), default=20, help="por defecto, 20")
     p.add_argument("--borrar", action="store_true", help="borra todo el historial")
     p.set_defaults(ejecutar=_comando_vistos)
+
+    p = comandos.add_parser("telegram", help="conecta tu bot de Telegram")
+    p.add_argument("--borrar", action="store_true", help="borra la clave de este ordenador")
+    p.set_defaults(ejecutar=_comando_telegram)
 
     p = comandos.add_parser("web", help="abre el panel, los juegos y el informe en tu navegador")
     p.add_argument("--puerto", type=_puerto, default=8765, help="por defecto, 8765")
