@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import pytest
 
-from cazaphish import historial
+from cazaphish import historial, registros
 from cazaphish.detector import analizar
 from cazaphish.juego import partida
 from cazaphish.web.html import Html, componer, unir
@@ -222,3 +222,14 @@ def test_la_version_publica_explica_que_hay_que_instalarlo():
     codigo, texto = responder("/vistos", "")
     assert codigo == 200
     assert "necesita el programa instalado" in texto
+
+
+@pytest.mark.parametrize("origen, consultas", [("same-origin", 1), ("none", 1), ("cross-site", 0)])
+def test_otra_web_no_puede_lanzar_consultas(servidor, monkeypatch, origen, consultas):
+    hechas = []
+    monkeypatch.setattr(registros, "consultar_antiguedad", lambda d: hechas.append(d) or (404, ""))
+    conexion = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
+    conexion.request("GET", "/?dominio=malo.com&fondo=si", headers={"Sec-Fetch-Site": origen})
+    assert conexion.getresponse().status == 200
+    conexion.close()
+    assert len(hechas) == consultas

@@ -45,7 +45,7 @@ Para comprobar que funciona: `cazaphish demo`. Para desinstalarlo: `pipx uninsta
 
 ### Probarlo sin instalar nada
 
-Abre **[marcociber.github.io/cazaphish](https://marcociber.github.io/cazaphish/)**. Es el mismo programa de Python, ejecutado dentro de tu navegador. La primera vez descarga unos 13 MB. Lo que analizas no sale de tu navegador.
+Abre **[marcociber.github.io/cazaphish](https://marcociber.github.io/cazaphish/)**. Es el mismo programa de Python, ejecutado dentro de tu navegador. La primera vez descarga unos 13 MB. Lo que analizas no sale de tu navegador, salvo que pulses «Mirar más a fondo».
 
 Para tocar el código sin instalar nada, usa [Codespaces](https://codespaces.new/Marcociber/cazaphish).
 
@@ -57,6 +57,7 @@ cazaphish demo                                # ejemplos ficticios, sin internet
 cazaphish analizar paypa1.example             # un dominio
 cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
 cazaphish analizar uno.com dos.com            # o varios a la vez
+cazaphish analizar --a-fondo ejemplo.com      # además, pregunta cuándo se registró
 cazaphish vigilar                             # busca sospechosos en certificados nuevos
 cazaphish vistos                              # los que ha ido guardando
 ```
@@ -66,6 +67,15 @@ cazaphish vistos                              # los que ha ido guardando
 | 60 a 100 | Muy sospechoso |
 | 30 a 59 | Sospechoso |
 | 0 a 29 | Sin señales claras |
+
+### Mirar más a fondo
+
+Muchas webs de phishing usan un dominio registrado hace pocos días. Con `--a-fondo`, o con el botón «Mirar más a fondo» del panel, Cazaphish pregunta al registro oficial de la extensión cuándo se creó el dominio y con qué empresa.
+
+- **Es opcional.** Si no lo pides, no se consulta nada.
+- **Qué se envía.** Solo el dominio registrado: de `https://ana.malo.com/pago?correo=…` sale `malo.com`. El registro ve también tu dirección IP. La página sospechosa no se visita.
+- **No siempre se puede saber.** Extensiones como `.es`, `.de`, `.it` o `.io` no publican este dato por esta vía (RDAP). En alojamientos gratuitos no se pregunta, porque la fecha sería la de la plataforma.
+- **La versión pública llega a menos sitios:** solo a los registros de `.com`, `.net`, `.org`, `.online`, `.top`, `.app`, `.shop` y otras extensiones de esas mismas empresas.
 
 ### Vigilar certificados en vivo
 
@@ -100,7 +110,7 @@ Los sospechosos se guardan solo en tu ordenador. `cazaphish vistos --borrar` eli
 
 Los juegos usan marcas inventadas y la extensión `.example`, que nadie puede registrar.
 
-Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), no carga nada de otras webs y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
+Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), no carga nada de otras webs y no guarda lo que analizas. Solo se conecta a internet si pulsas «Mirar más a fondo». Tu navegador sí puede guardar las direcciones en su historial.
 
 ## Qué detecta
 
@@ -113,14 +123,15 @@ Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), 
 | Marca con otras palabras | `bbva-login.example` | 45 |
 | Marca dentro de otra palabra | `minetflixgratis.example` | 35 |
 
-De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palabras gancho (15 o 25), alfabetos mezclados (15), extensión con mucho phishing (10), alojamiento gratuito (10) y dirección enrevesada (5). Si no se parece a ninguna marca, la nota no pasa de 40.
+De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palabras gancho (15 o 25), alfabetos mezclados (15), extensión con mucho phishing (10), alojamiento gratuito (10) y dirección enrevesada (5). Si miras más a fondo, también un dominio de menos de un mes (30) o de menos de tres (15). Si no se parece a ninguna marca, la nota no pasa de 40.
 
 ## Límites
 
 - **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
-- **Solo mira el nombre.** No visita la página ni consulta el DNS. El único comando que se conecta a internet es `vigilar`, y solo a los registros públicos de certificados.
+- **Solo mira el nombre y, si lo pides, su antigüedad.** No visita la página ni consulta el DNS. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y el análisis a fondo, al registro de cada extensión.
+- **Nuevo no significa malo.** Una tienda honrada recién abierta saldrá como sospechosa si miras a fondo. Y un dominio antiguo no resta puntos, porque también se piratean webs con historia.
 - **`vigilar` no lo ve todo.** Lee los registros de un solo operador, y cada certificado se apunta solo en algunos. Si tu conexión no da abasto, se salta una parte y te lo dice.
 - **`vigilar` gasta datos:** alrededor de 1 GB por hora. Cuidado si usas el móvil para conectarte.
 - **`vigilar` se fía del registro.** Usa HTTPS, pero no comprueba la firma criptográfica de lo que recibe.
@@ -165,4 +176,5 @@ La letra es [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/),
 - [x] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
 - [x] Lectura de certificados nuevos en la terminal (Certificate Transparency)
 - [x] Página «Recién vistos» en el panel web
+- [x] Antigüedad del dominio, como análisis a fondo opcional
 - [ ] Alertas opcionales por Telegram

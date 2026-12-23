@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlsplit
 
-from cazaphish import historial
+from cazaphish import historial, registros
 from cazaphish.web import pagina_vistos
 from cazaphish.web.rutas import responder
 
@@ -73,8 +73,14 @@ class _Manejador(BaseHTTPRequestHandler):
             carpeta = resources.files("cazaphish.web") / "estaticos"
             self._enviar(200, (carpeta / archivo).read_bytes(), tipo)
             return
-        es_vistos = url.path == "/vistos"
-        pagina = _responder_vistos() if es_vistos else responder(url.path, url.query)
+        if url.path == "/vistos":
+            pagina = _responder_vistos()
+        else:
+            # Otra web podría enlazar aquí para lanzar consultas sin que tú las pidas. El
+            # navegador lo delata en esta cabecera, y entonces no preguntamos a nadie.
+            es_tuya = self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
+            preguntar = registros.consultar_antiguedad if es_tuya else None
+            pagina = responder(url.path, url.query, preguntar)
         self._enviar(*pagina, "text/html; charset=utf-8")
 
     def _enviar(self, codigo: int, cuerpo: str | bytes, tipo: str) -> None:

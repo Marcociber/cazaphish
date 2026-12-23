@@ -99,6 +99,13 @@ CONTEXTO = {
         "Cuanto más larga es, más fácil es esconder la parte importante.",
         "Localiza el dominio principal y olvida el resto.",
     ),
+    "dominio_joven": Senal(  # Solo en el análisis a fondo.
+        "Dominio recién registrado",
+        15,
+        "Alguien lo ha registrado hace menos de tres meses.",
+        "El phishing suele estrenar dominio, porque los que usa se bloquean pronto.",
+        "Una empresa conocida tendrá un dominio con años. Una tienda nueva, quizá no.",
+    ),
 }
 
 # Sin parecerse a ninguna marca, un dominio no puede pasar de aquí.
