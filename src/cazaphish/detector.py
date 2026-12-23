@@ -157,6 +157,9 @@ def _comparar(trozo: str, clave: str) -> str | None:
         return "caracteres_parecidos"
 
     if len(clave) >= _LARGO_SEGURO:
+        comun = clave[1:]
+        if comun in _PALABRAS_NORMALES and comun in trozo and clave not in trozo:
+            return "caracteres_parecidos" if _disfraza_la_inicial(trozo, clave) else None
         erratas_permitidas = 2 if len(clave) >= 9 else 1
         if abs(len(trozo) - len(clave)) <= erratas_permitidas:
             if distancia(trozo, clave) <= erratas_permitidas:
@@ -170,6 +173,19 @@ def _comparar(trozo: str, clave: str) -> str | None:
     elif clave in trozo and trozo.replace(clave, "", 1) in _GANCHOS:
         return "marca_incrustada"
     return None
+
+
+def _disfraza_la_inicial(trozo: str, clave: str) -> bool:
+    """Para marcas que son una letra más una palabra corriente, como "i" + "cloud".
+
+    En "globalcloud", la "l" es el final de "global" y no una "i" disfrazada. Solo
+    sospechamos de una "l" si lo que sobra es un gancho, como en "lcloudlogin".
+    """
+    delante, _, detras = trozo.partition(clave[1:])
+    inicial, resto = delante[-1:], delante[:-1] + detras
+    if esqueleto(inicial) != esqueleto(clave[0]):
+        return False
+    return inicial != "l" or resto in _GANCHOS
 
 
 def _buscar_imitacion(dominio: Dominio, marcas: tuple[Marca, ...]) -> _Coincidencia | None:
