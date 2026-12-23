@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="Detecta dominios que imitan a marcas conocidas y aprende a reconocerlos.">
+<title>Cazaphish</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilos.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="barra"><strong>Cazaphish</strong></header>
+<main>
+<section class="portada">
+<h1>¿Quién hay detrás de ese enlace?</h1>
+<p id="estado" role="status">Preparando el detector en tu navegador. La primera vez tarda unos segundos.</p>
+<noscript><p>Esta versión necesita JavaScript para ejecutar Python en tu navegador.</p></noscript>
+</section>
+</main>
+</body>
+</html>

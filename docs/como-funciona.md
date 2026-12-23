@@ -52,9 +52,10 @@ La lista de extensiones sale de los [datos de Cybercrime Information Center](htt
 
 ## 5. `web/`: el panel
 
-Usa el servidor que ya trae Python. No es para publicar en Internet, sino para una persona en su propio ordenador. Está dividido en tres archivos:
+Usa el servidor que ya trae Python. No es para publicar en Internet, sino para una persona en su propio ordenador. Está dividido en cuatro archivos:
 
-- `servidor.py` recibe la petición y decide qué página toca.
+- `servidor.py` recibe la petición de la red y envía la respuesta.
+- `rutas.py` decide qué página toca. No usa la red.
 - `paginas.py` convierte los datos en HTML.
 - `html.py` escapa los datos.
 
@@ -66,6 +67,15 @@ Usa el servidor que ya trae Python. No es para publicar en Internet, sino para u
 **DNS rebinding.** Escuchar en `127.0.0.1` impide entrar desde otro ordenador, pero una web maliciosa abierta en tu navegador puede hacer que su dominio apunte a `127.0.0.1` y leer lo que responda tu programa. La delata la cabecera `Host`, que lleva el nombre de esa web. Solo aceptamos `localhost`, `127.0.0.1` y, en Codespaces, su enlace.
 
 **Sin sesiones.** El estado de la partida va en la dirección: `semilla`, `ronda` y `aciertos`. Se pueden hacer trampas, pero es un juego local. A cambio, no hay cookies ni datos que proteger. Los números se acotan, porque cualquiera puede cambiarlos.
+
+### La versión pública (`pagina/`)
+
+GitHub Pages solo sirve archivos: no puede ejecutar Python. La solución es [Pyodide](https://pyodide.org/), que es Python compilado para funcionar dentro del navegador.
+
+`app.js` carga Pyodide y el código de `src/cazaphish`, y llama a la misma función de `rutas.py` que usa el servidor local. Así hay un solo motor y las dos versiones dan siempre la misma nota.
+
+- **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas.
+- **Seguridad.** Aquí sí hace falta JavaScript, así que la política permite solo el de nuestra propia página, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
 
 ## 6. `juego.py`: los dos juegos
 

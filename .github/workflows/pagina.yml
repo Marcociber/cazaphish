@@ -1,0 +1,40 @@
+name: pagina
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pagina-${{ github.ref }}
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      # npm ci comprueba que Pyodide es exactamente el que está en package-lock.json.
+      - run: npm ci --prefix pagina --ignore-scripts
+      - run: python3 pagina/construir.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publicar:
+    # Solo desde main y con el repositorio público: el plan gratuito no permite otra cosa.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: construir
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@v4

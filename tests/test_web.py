@@ -1,4 +1,6 @@
 import http.client
+import subprocess
+import sys
 import threading
 from urllib.parse import quote
 
@@ -125,3 +127,12 @@ def test_el_informe(pedir):
     _, texto = pedir("/informe?dominio=dgt-multa-pago.example")
     for esperado in ("Guardar como PDF", "017", "no es un peritaje", "dgt-multa-pago.example"):
         assert esperado in texto
+
+
+def test_las_rutas_no_necesitan_la_red():
+    """La versión pública las ejecuta en el navegador, donde no hay servidor que valga."""
+    codigo = (
+        "import sys, cazaphish.web.rutas;"
+        "sys.exit(bool({'http.server', 'socket', 'webbrowser'} & set(sys.modules)))"
+    )
+    assert subprocess.run([sys.executable, "-c", codigo]).returncode == 0

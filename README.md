@@ -45,7 +45,9 @@ Para comprobar que funciona: `cazaphish demo`. Para desinstalarlo: `pipx uninsta
 
 ### Probarlo sin instalar nada
 
-Con una cuenta de GitHub puedes abrirlo en [Codespaces](https://codespaces.new/Marcociber/cazaphish). Tarda unos minutos en prepararse y después abre la web en una pestaña. El enlace funciona mientras el Codespace esté encendido y, si no cambias nada, solo puedes entrar tú. GitHub incluye unas horas gratis al mes.
+Abre **[marcociber.github.io/cazaphish](https://marcociber.github.io/cazaphish/)**. Es el mismo programa de Python, ejecutado dentro de tu navegador. La primera vez descarga unos 13 MB. Lo que analizas no sale de tu navegador.
+
+Para tocar el código sin instalar nada, usa [Codespaces](https://codespaces.new/Marcociber/cazaphish).
 
 ## Uso
 
@@ -72,7 +74,7 @@ cazaphish analizar uno.com dos.com            # o varios a la vez
 
 Los juegos usan marcas inventadas y la extensión `.example`, que nadie puede registrar.
 
-El panel solo es accesible desde tu ordenador (127.0.0.1), no usa JavaScript y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
+Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), no usa JavaScript y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
 
 ## Qué detecta
 
@@ -114,6 +116,14 @@ python -m venv .venv
 source .venv/bin/activate      # en Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
+```
+
+Para ver la versión pública en tu ordenador (hace falta [Node](https://nodejs.org/)):
+
+```bash
+npm ci --prefix pagina --ignore-scripts
+python pagina/construir.py
+python -m http.server --bind 127.0.0.1 --directory _site
 ```
 
 En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado paso a paso.

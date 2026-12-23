@@ -1,0 +1,60 @@
+"""Decide qué página corresponde a cada dirección.
+
+No usa la red. Por eso sirve igual para el servidor local y para la versión pública, que
+ejecuta este mismo archivo dentro del navegador.
+"""
+
+import random
+from datetime import datetime
+from urllib.parse import parse_qs
+
+from cazaphish import juego
+from cazaphish.detector import analizar
+from cazaphish.dominio import DominioInvalido
+from cazaphish.web import paginas
+
+
+def _numero(parametros: dict[str, str], nombre: str, maximo: int, defecto: int = 0) -> int:
+    """Lee un número de la dirección. Cualquiera puede cambiarla, así que lo acotamos."""
+    texto = parametros.get(nombre, "")
+    if not (texto.isascii() and texto.isdigit() and len(texto) <= 10):
+        return defecto
+    return min(int(texto), maximo)
+
+
+def responder(ruta: str, consulta: str) -> tuple[int, str]:
+    """Devuelve el código HTTP y el HTML. "consulta" es lo que va detrás de la "?"."""
+    p = {clave: valores[0] for clave, valores in parse_qs(consulta).items()}
+
+    if ruta == "/":
+        texto = p.get("dominio", "")
+        if not texto:
+            return 200, paginas.analizar()
+        try:
+            return 200, paginas.analizar(texto, analizar(texto))
+        except DominioInvalido as error:
+            return 400, paginas.analizar(texto, error=str(error))
+
+    if ruta == "/informe":
+        texto = p.get("dominio", "")
+        try:
+            return 200, paginas.informe(analizar(texto), datetime.now())
+        except DominioInvalido as error:
+            return 400, paginas.analizar(texto, error=str(error))
+
+    if ruta == "/jugar":
+        semilla = _numero(p, "semilla", 10**9, defecto=random.randrange(10**9))
+        ronda = _numero(p, "ronda", juego.RONDAS_POR_PARTIDA)
+        aciertos = _numero(p, "aciertos", ronda)
+        return 200, paginas.jugar(semilla, ronda, aciertos, p.get("respuesta", ""))
+
+    if ruta == "/reto":
+        texto = p.get("nombre", "")
+        if not texto:
+            return 200, paginas.reto()
+        try:
+            return 200, paginas.reto(texto, juego.intentar_enganar(texto))
+        except DominioInvalido as error:
+            return 400, paginas.reto(texto, error=str(error))
+
+    return 404, paginas.no_encontrada()

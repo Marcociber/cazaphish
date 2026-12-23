@@ -1,0 +1,8 @@
+{
+  "name": "cazaphish-pagina",
+  "private": true,
+  "description": "Python para el navegador, que usa la versión pública de Cazaphish",
+  "dependencies": {
+    "pyodide": "314.0.8"
+  }
+}
