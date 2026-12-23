@@ -1,3 +1,110 @@
-# Cazaphish
+# 🎣 Cazaphish
 
-Detecta dominios que imitan a marcas conocidas y explica por qué son sospechosos.
+Un detector de dominios que imitan a marcas conocidas y que, además, **te enseña a reconocerlos**. Le das un dominio y te devuelve una nota de 0 a 100, con cada motivo explicado en palabras sencillas: qué es, por qué es sospechoso y cómo protegerte.
+
+```text
+$ cazaphish analizar dgt-multa-pago.example
+
+dgt-multa-pago.example
+  [██████████████░░░░░░] 70/100  MUY SOSPECHOSO
+
+  +45  Marca acompañada de otras palabras
+       Une «dgt» a otras palabras: «dgt-multa-pago». Marca: DGT.
+       Qué es: Une el nombre de la marca a otras palabras con guiones.
+       Por qué: Parece un servicio oficial, pero las marcas suelen usar
+       secciones de su propia web.
+       Protégete: Entra en la web oficial y busca ese servicio desde ahí.
+  ...
+```
+
+<!-- Hueco para capturas: guarda la imagen en docs/ y descomenta la línea.
+![Cazaphish en la terminal](docs/captura-demo.png)
+-->
+
+## Instalación en 3 pasos
+
+Funciona en Windows, macOS y Linux. No necesita Docker, claves API ni bases de datos.
+
+**1. Instala [Python](https://www.python.org/downloads/) 3.11 o superior y [Git](https://git-scm.com/downloads).** En Windows, marca «Add Python to PATH» al instalar Python.
+
+**2. Instala pipx**, que mantiene cada herramienta separada del resto de tu sistema:
+
+| Sistema | Comandos |
+|---|---|
+| Windows | `py -m pip install --user pipx` y después `py -m pipx ensurepath` |
+| macOS | `brew install pipx` y después `pipx ensurepath` |
+| Ubuntu o Debian | `sudo apt install pipx` y después `pipx ensurepath` |
+
+**3. Abre una terminal nueva e instala Cazaphish:**
+
+```bash
+pipx install git+https://github.com/Marcociber/cazaphish
+```
+
+Para comprobar que funciona: `cazaphish demo`. Para desinstalarlo: `pipx uninstall cazaphish`.
+
+## Uso
+
+```bash
+cazaphish demo                                # ejemplos ficticios, sin internet
+cazaphish analizar paypa1.example             # un dominio
+cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
+cazaphish analizar uno.com dos.com            # o varios a la vez
+```
+
+| Nota | Resultado |
+|---|---|
+| 60 a 100 | Muy sospechoso |
+| 30 a 59 | Sospechoso |
+| 0 a 29 | Sin señales claras |
+
+## Qué detecta
+
+| Señal | Ejemplo | Puntos |
+|---|---|---|
+| Caracteres que se hacen pasar por otros | `paypa1`, `rnicrosoft`, `аmazon` con а cirílica | 60 |
+| Nombre casi idéntico | `netfliix` | 55 |
+| Marca en el subdominio | `santander.otra-web.example` | 50 |
+| Marca con otra extensión | `caixabank.example` | 50 |
+| Marca con otras palabras | `bbva-login.example` | 45 |
+| Marca dentro de otra palabra | `minetflixgratis.example` | 35 |
+
+De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palabras gancho (15 o 25), alfabetos mezclados (15), extensión con mucho phishing (10), alojamiento gratuito (10) y dirección enrevesada (5). Si no se parece a ninguna marca, la nota no pasa de 40.
+
+## Límites
+
+- **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
+- **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
+- **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
+- **Solo mira el nombre.** No visita la página, no consulta el DNS y no se conecta a internet.
+- Los puntos son criterio propio, no el resultado de un estudio.
+
+## Añadir una marca
+
+Edita [`marcas.json`](src/cazaphish/datos/marcas.json) y añade una línea:
+
+```json
+{"nombre": "Mi Banco", "nombres_clave": ["mibanco"], "oficiales": ["mibanco.es"]}
+```
+
+Pon primero la web principal: es la que se recomienda al usuario.
+
+## Para desarrollar
+
+```bash
+git clone https://github.com/Marcociber/cazaphish
+cd cazaphish
+python -m venv .venv
+source .venv/bin/activate      # en Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
+
+En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado paso a paso.
+
+## Próximas fases
+
+- [x] Detector, comandos y tests
+- [ ] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
+- [ ] Lectura de certificados nuevos (Certificate Transparency)
+- [ ] Alertas opcionales por Telegram

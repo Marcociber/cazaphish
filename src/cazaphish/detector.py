@@ -1,0 +1,236 @@
+"""Paso 3: el detector. Recibe un dominio y devuelve una nota de 0 a 100 con motivos."""
+
+import re
+from dataclasses import dataclass
+
+from cazaphish.dominio import ALOJAMIENTOS, Dominio, cargar_json, leer_dominio
+from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos
+from cazaphish.senales import CONTEXTO, IMITACION, MAXIMO_SIN_MARCA, Senal
+
+
+@dataclass(frozen=True)
+class Marca:
+    nombre: str
+    nombres_clave: tuple[str, ...]
+    oficiales: tuple[str, ...]
+    ajenos_legitimos: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Motivo:
+    codigo: str
+    puntos: int
+    detalle: str
+
+    @property
+    def senal(self) -> Senal:
+        return (IMITACION | CONTEXTO)[self.codigo]
+
+
+@dataclass(frozen=True)
+class Resultado:
+    dominio: Dominio
+    nota: int
+    nivel: str
+    marca: Marca | None = None
+    motivos: tuple[Motivo, ...] = ()
+    aclaracion: str = ""
+
+
+@dataclass(frozen=True)
+class _Coincidencia:
+    codigo: str
+    marca: Marca
+    clave: str
+    trozo: str
+    etiqueta: str
+
+    @property
+    def puntos(self) -> int:
+        return IMITACION[self.codigo].puntos
+
+
+MARCAS = tuple(
+    Marca(
+        m["nombre"],
+        tuple(m["nombres_clave"]),
+        tuple(m["oficiales"]),
+        tuple(m.get("ajenos_legitimos", ())),
+    )
+    for m in cargar_json("marcas.json")
+)
+_LISTAS = cargar_json("listas.json")
+_GANCHOS = frozenset(_LISTAS["palabras_gancho"])
+_EXTENSIONES_ABUSADAS = frozenset(_LISTAS["extensiones_abusadas"]["lista"])
+_PALABRAS_NORMALES = frozenset(_LISTAS["palabras_normales"])
+
+# Las claves cortas (dhl, bbva, apple) aparecen por casualidad en muchas palabras:
+# "pineapple" contiene "apple". Con ellas somos más estrictos.
+_LARGO_SEGURO = 6
+
+
+def nivel_de(nota: int) -> str:
+    if nota >= 60:
+        return "alto"
+    return "medio" if nota >= 30 else "bajo"
+
+
+def analizar(texto: str) -> Resultado:
+    """Analiza un dominio o una URL. Lanza DominioInvalido si no se puede leer."""
+    dominio = leer_dominio(texto)
+
+    if aclaracion := _es_conocido(dominio):
+        marca, mensaje = aclaracion
+        return Resultado(dominio, 0, "bajo", marca, aclaracion=mensaje)
+
+    coincidencia = _buscar_imitacion(dominio)
+    motivos = _senales_de_contexto(dominio, coincidencia)
+    maximo = MAXIMO_SIN_MARCA
+    if coincidencia:
+        motivos.insert(0, _explicar(coincidencia, dominio))
+        maximo = 100
+
+    nota = min(sum(m.puntos for m in motivos), maximo)
+    marca = coincidencia.marca if coincidencia else None
+    return Resultado(dominio, nota, nivel_de(nota), marca, tuple(motivos))
+
+
+def _pertenece(dominio: str, base: str) -> bool:
+    # El punto es imprescindible: "falsopaypal.com" termina en "paypal.com" y no es suyo.
+    return dominio == base or dominio.endswith("." + base)
+
+
+def _es_conocido(dominio: Dominio) -> tuple[Marca | None, str] | None:
+    texto = dominio.texto
+    if _pertenece(texto, "gob.es"):
+        return None, "La extensión .gob.es está reservada a la Administración española."
+    if texto in ALOJAMIENTOS:
+        return None, "Es la página principal de un servicio de alojamiento conocido."
+    for marca in MARCAS:
+        if any(_pertenece(texto, oficial) for oficial in marca.oficiales):
+            return marca, f"Está en nuestra lista de dominios oficiales de {marca.nombre}."
+        if any(_pertenece(texto, ajeno) for ajeno in marca.ajenos_legitimos):
+            return None, f"Comparte nombre con {marca.nombre}, pero es de otra entidad legítima."
+    return None
+
+
+def _trozos(etiqueta: str) -> list[str]:
+    """Parte por los guiones y prueba también a unir hasta tres partes seguidas.
+
+    "mi-pay-pal" da: mi, pay, pal, mipay, paypal, mipaypal.
+    """
+    partes = [p for p in etiqueta.split("-") if p]
+    return [
+        "".join(partes[i : i + largo])
+        for largo in (1, 2, 3)
+        for i in range(len(partes) - largo + 1)
+    ]
+
+
+def _comparar(trozo: str, clave: str) -> str | None:
+    """Devuelve el tipo de parecido entre un trozo del dominio y una marca, si lo hay."""
+    if trozo == clave:
+        return "exacto"
+    if trozo in _PALABRAS_NORMALES:
+        return None
+
+    trozo_visto, clave_vista = esqueleto(trozo), esqueleto(clave)
+    if trozo_visto == clave_vista:
+        return "caracteres_parecidos"
+
+    if len(clave) >= _LARGO_SEGURO:
+        erratas_permitidas = 2 if len(clave) >= 9 else 1
+        if abs(len(trozo) - len(clave)) <= erratas_permitidas:
+            if distancia(trozo, clave) <= erratas_permitidas:
+                return "erratas"
+        if any(normal in trozo for normal in _PALABRAS_NORMALES if clave in normal):
+            return None
+        if clave in trozo:
+            return "marca_incrustada"
+        if clave_vista in trozo_visto:
+            return "caracteres_parecidos"
+    elif clave in trozo and trozo.replace(clave, "", 1) in _GANCHOS:
+        return "marca_incrustada"
+    return None
+
+
+def _buscar_imitacion(dominio: Dominio) -> _Coincidencia | None:
+    """Compara cada trozo del dominio con cada marca y se queda con lo más sospechoso."""
+    encontradas = []
+    for etiqueta in dominio.etiquetas:
+        es_principal = etiqueta is dominio.etiquetas[-1]
+        for trozo in _trozos(etiqueta):
+            for marca in MARCAS:
+                for clave in marca.nombres_clave:
+                    codigo = _comparar(trozo, clave)
+                    if codigo == "exacto":
+                        if not es_principal:
+                            codigo = "marca_en_subdominio"
+                        elif trozo == etiqueta.replace("-", ""):
+                            codigo = "otra_extension"
+                        else:
+                            codigo = "marca_con_anadidos"
+                    if codigo:
+                        encontradas.append(_Coincidencia(codigo, marca, clave, trozo, etiqueta))
+    # Si empatan, gana la clave más larga: "bancosantander" dice más que "santander".
+    return max(encontradas, key=lambda c: (c.puntos, len(c.clave)), default=None)
+
+
+def _explicar(c: _Coincidencia, dominio: Dominio) -> Motivo:
+    detalles = {
+        "caracteres_parecidos": f"«{c.trozo}» se ve casi igual que «{c.clave}».",
+        "erratas": f"«{c.trozo}» se escribe casi igual que «{c.clave}».",
+        "marca_en_subdominio": (
+            f"«{c.clave}» va delante, pero el dominio real es "
+            f"«{dominio.principal}.{dominio.extension}»."
+        ),
+        "otra_extension": f"Usa «{c.clave}» con la extensión .{dominio.extension}.",
+        "marca_con_anadidos": f"Une «{c.clave}» a otras palabras: «{c.etiqueta}».",
+        "marca_incrustada": f"«{c.trozo}» contiene «{c.clave}».",
+    }
+    return Motivo(c.codigo, c.puntos, f"{detalles[c.codigo]} Marca: {c.marca.nombre}.")
+
+
+def _buscar_ganchos(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[str]:
+    texto = "-".join(dominio.etiquetas)
+    if coincidencia:
+        # Quitamos la marca para no contar la "seguridad" de "seguridadsocial".
+        texto = texto.replace(coincidencia.clave, "-")
+    palabras = [p for p in re.split("-+", texto) if p]
+    vistos = {
+        gancho
+        for gancho in _GANCHOS
+        # Las palabras largas valen también pegadas a otras ("milogin").
+        if any(gancho == p or (len(gancho) >= 5 and _pegada(gancho, p)) for p in palabras)
+    }
+    # "clientes" también contiene "cliente": nos quedamos solo con la más larga.
+    return sorted(g for g in vistos if not any(g != otro and g in otro for otro in vistos))
+
+
+def _pegada(gancho: str, palabra: str) -> bool:
+    return palabra.startswith(gancho) or palabra.endswith(gancho)
+
+
+def _senales_de_contexto(dominio: Dominio, coincidencia: _Coincidencia | None) -> list[Motivo]:
+    motivos = []
+
+    def anadir(codigo: str, detalle: str, extra: int = 0) -> None:
+        motivos.append(Motivo(codigo, CONTEXTO[codigo].puntos + extra, detalle))
+
+    if ganchos := _buscar_ganchos(dominio, coincidencia):
+        extra = 10 if len(ganchos) > 1 else 0
+        anadir("palabras_gancho", f"Contiene: {', '.join(ganchos)}.", extra)
+    if any(mezcla_alfabetos(etiqueta) for etiqueta in dominio.etiquetas):
+        anadir("alfabetos_mezclados", f"Escrito sin camuflaje es {dominio.ascii}")
+    if dominio.extension in _EXTENSIONES_ABUSADAS:
+        anadir("extension_abusada", f"La extensión es .{dominio.extension}.")
+    if dominio.extension in ALOJAMIENTOS:
+        anadir("alojamiento_gratuito", f"Está alojado en {dominio.extension}.")
+    guiones = sum(e.count("-") for e in dominio.etiquetas)
+    if guiones >= 3 or len(dominio.subdominios) >= 3 or len(dominio.texto) > 45:
+        anadir(
+            "forma_rara",
+            f"{len(dominio.texto)} caracteres, {guiones} guiones "
+            f"y {len(dominio.subdominios)} subdominios.",
+        )
+    return motivos

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cazaphish"
+version = "0.1.0"
+description = "Detecta dominios que imitan a marcas conocidas y te explica por qué son sospechosos."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cazaphish = "cazaphish.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cazaphish = ["datos/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
