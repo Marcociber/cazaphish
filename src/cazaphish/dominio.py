@@ -21,6 +21,9 @@ ALOJAMIENTOS = frozenset(_LISTAS["alojamientos_gratuitos"])
 _EXTENSIONES_DE_VARIAS_PARTES = ALOJAMIENTOS | set(_LISTAS["extensiones_dobles"])
 
 
+_MAXIMO_ENTRADA = 2048
+
+
 class DominioInvalido(ValueError):
     """El texto recibido no es un dominio que se pueda analizar."""
 
@@ -94,6 +97,8 @@ def _limpiar_etiqueta(etiqueta: str) -> str:
 
 def leer_dominio(texto: str) -> Dominio:
     """Acepta un dominio o una URL completa y devuelve el dominio troceado."""
+    if len(texto) > _MAXIMO_ENTRADA:
+        raise DominioInvalido(f"Es demasiado largo: el máximo son {_MAXIMO_ENTRADA} caracteres.")
     host = _extraer_host(_normalizar(texto))
     try:
         ipaddress.ip_address(host)

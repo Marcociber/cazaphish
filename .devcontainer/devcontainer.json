@@ -1,0 +1,10 @@
+{
+  "name": "Cazaphish",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "postCreateCommand": "pip install -e '.[dev]'",
+  "postAttachCommand": "cazaphish web --sin-navegador",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": { "label": "Cazaphish", "onAutoForward": "openBrowser" }
+  }
+}

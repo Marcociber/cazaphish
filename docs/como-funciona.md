@@ -3,15 +3,16 @@
 Esta guía explica las decisiones del código para que puedas entenderlo, cambiarlo y defenderlo. Léela con los archivos abiertos, en este orden.
 
 ```text
-texto → dominio.py → detector.py → cli.py → terminal
-        limpia y     compara con   muestra el
-        trocea       las marcas    resultado
+                                    ┌→ cli.py → terminal
+texto → dominio.py → detector.py ───┤
+        limpia y     compara con    └→ web/ → navegador
+        trocea       las marcas
                      ↑         ↑
              parecidos.py   senales.py
              mide parecidos  puntos y explicaciones
 ```
 
-Cada archivo hace una sola cosa. El detector no imprime nada, así que el panel web de la fase 2 podrá usar la misma función `analizar()`.
+Cada archivo hace una sola cosa. El detector no imprime nada: la terminal y la web llaman a la misma función `analizar()`, así que siempre dan la misma nota.
 
 ## 1. `dominio.py`: limpiar la entrada
 
@@ -49,12 +50,37 @@ Los puntos y las explicaciones están juntos en `senales.py`. Las marcas y las l
 
 La lista de extensiones sale de los [datos de Cybercrime Information Center](https://www.cybercrimeinfocenter.org/phishing-activity-in-tlds-may-april-2026). Usamos la proporción de dominios de phishing y no el total: `.com` tiene más phishing que nadie, pero porque es la extensión más grande.
 
-## 5. Los tests
+## 5. `web/`: el panel
+
+Usa el servidor que ya trae Python. No es para publicar en Internet, sino para una persona en su propio ordenador. Está dividido en tres archivos:
+
+- `servidor.py` recibe la petición y decide qué página toca.
+- `paginas.py` convierte los datos en HTML.
+- `html.py` escapa los datos.
+
+**Dos defensas contra la inyección de código (XSS).** Si alguien analiza `<script>…`, hay que mostrar ese texto y no ejecutarlo.
+
+1. `componer()` escapa todos los datos salvo que ya sean HTML nuestro. Un olvido deja el texto feo, pero no abre un agujero.
+2. La cabecera `Content-Security-Policy` prohíbe todo JavaScript. Si fallase la primera defensa, el navegador seguiría sin ejecutar nada. Por eso la web no tiene ni una línea de JavaScript.
+
+**DNS rebinding.** Escuchar en `127.0.0.1` impide entrar desde otro ordenador, pero una web maliciosa abierta en tu navegador puede hacer que su dominio apunte a `127.0.0.1` y leer lo que responda tu programa. La delata la cabecera `Host`, que lleva el nombre de esa web. Solo aceptamos `localhost`, `127.0.0.1` y, en Codespaces, su enlace.
+
+**Sin sesiones.** El estado de la partida va en la dirección: `semilla`, `ronda` y `aciertos`. Se pueden hacer trampas, pero es un juego local. A cambio, no hay cookies ni datos que proteger. Los números se acotan, porque cualquiera puede cambiarlos.
+
+## 6. `juego.py`: los dos juegos
+
+Las rondas están en `datos/juego.json`. El reto llama a `analizar()` con las marcas ficticias en lugar de las reales.
+
+Usamos marcas inventadas y `.example` para que nadie termine la partida con un dominio listo para engañar a gente de verdad.
+
+## 7. Los tests
 
 - `test_dominio.py` prueba entradas normales, trucos y entradas rotas.
 - `test_parecidos.py` prueba las dos herramientas de comparación por separado.
 - `test_detector.py` prueba que caen las imitaciones y, con el mismo peso, que no molestamos a los legítimos.
 - `test_cli.py` bloquea la red durante la prueba: si el programa intentara conectarse, el test fallaría.
+- `test_juego.py` comprueba que el detector está de acuerdo con la solución de cada ronda.
+- `test_web.py` arranca el servidor de verdad y le lanza ataques: código en el dominio, `Host` falsos y números manipulados.
 
 ## Preguntas que te pueden hacer
 
@@ -63,5 +89,7 @@ La lista de extensiones sale de los [datos de Cybercrime Information Center](htt
 **¿Por qué no visitas la página?** Avisarías al atacante, podrías descargar algo peligroso y la herramienta dejaría de funcionar sin conexión.
 
 **¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish solo estudia el nombre: sabe mucho menos, pero funciona sin conexión, no envía nada a nadie y explica cada punto de la nota.
+
+**¿Por qué no usas Flask o Django?** Son cuatro páginas para un solo usuario. Python ya trae lo necesario, y cada dependencia es algo más que instalar y vigilar. Si hubiera que publicarla en Internet, sí usaría uno.
 
 **¿Cómo lo mejorarías?** Con la [Public Suffix List](https://publicsuffix.org/) completa en lugar de una lista corta de extensiones dobles, con la tabla de caracteres confundibles de Unicode y midiendo los aciertos con una lista real de phishing.

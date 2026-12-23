@@ -1,0 +1,79 @@
+{
+  "marcas": [
+    {"nombre": "Banco Nublado", "nombres_clave": ["banconublado"], "oficiales": ["banconublado.example"]},
+    {"nombre": "Luzbrava", "nombres_clave": ["luzbrava"], "oficiales": ["luzbrava.example"]},
+    {"nombre": "Zampapaq", "nombres_clave": ["zampapaq"], "oficiales": ["zampapaq.example"]}
+  ],
+  "rondas": [
+    {
+      "marca": "Banco Nublado",
+      "situacion": "Un SMS dice que han bloqueado tu cuenta.",
+      "dominio": "banconublado.clientes-acceso.example",
+      "oficial": false,
+      "leccion": "El dueño es clientes-acceso.example. Lo de delante lo puede escribir cualquiera."
+    },
+    {
+      "marca": "Banco Nublado",
+      "situacion": "Buscas la zona de clientes desde la web del banco.",
+      "dominio": "clientes.banconublado.example",
+      "oficial": true,
+      "leccion": "Aquí el dueño sí es banconublado.example, y solo él puede crear subdominios suyos."
+    },
+    {
+      "marca": "Banco Nublado",
+      "situacion": "Un correo te pide confirmar una transferencia.",
+      "dominio": "bancomublado.example",
+      "oficial": false,
+      "leccion": "Pone «mublado», con m. En un móvil y con prisa, casi no se nota."
+    },
+    {
+      "marca": "Luzbrava",
+      "situacion": "Te avisan de una factura sin pagar.",
+      "dominio": "luzbrava-factura-pago.example",
+      "oficial": false,
+      "leccion": "Los guiones no indican secciones: esto es otro dominio, que cualquiera puede registrar."
+    },
+    {
+      "marca": "Luzbrava",
+      "situacion": "Abres la factura desde tu área de cliente.",
+      "dominio": "facturas.luzbrava.example",
+      "oficial": true,
+      "leccion": "La palabra «facturas» asusta, pero va delante de un punto y el dueño es luzbrava.example."
+    },
+    {
+      "marca": "Luzbrava",
+      "situacion": "Un anuncio te ofrece un descuento en la luz.",
+      "dominio": "1uzbrava.example",
+      "oficial": false,
+      "leccion": "Empieza por un 1, no por una l."
+    },
+    {
+      "marca": "Luzbrava",
+      "situacion": "Un vecino te pasa un enlace por el móvil.",
+      "dominio": "luzbrаva.example",
+      "oficial": false,
+      "leccion": "Una de las a es rusa. A simple vista es imposible verlo: por eso conviene escribir la dirección."
+    },
+    {
+      "marca": "Zampapaq",
+      "situacion": "Quieres saber dónde está tu paquete.",
+      "dominio": "www.zampapaq.example",
+      "oficial": true,
+      "leccion": "Las letras «www» son un subdominio más. El dueño es zampapaq.example."
+    },
+    {
+      "marca": "Zampapaq",
+      "situacion": "Un SMS pide 1,99 € para entregarte un paquete.",
+      "dominio": "zampapaq.aduanas-envio.example",
+      "oficial": false,
+      "leccion": "Lee de derecha a izquierda: el dueño es aduanas-envio.example."
+    },
+    {
+      "marca": "Zampapaq",
+      "situacion": "Un correo te anuncia un reembolso.",
+      "dominio": "mizampapaqonline.example",
+      "oficial": false,
+      "leccion": "Contiene la marca entera, pero pegada a otras palabras: es otro dominio."
+    }
+  ]
+}

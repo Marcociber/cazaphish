@@ -17,9 +17,9 @@ dgt-multa-pago.example
   ...
 ```
 
-<!-- Hueco para capturas: guarda la imagen en docs/ y descomenta la línea.
-![Cazaphish en la terminal](docs/captura-demo.png)
--->
+También tiene un panel web con dos juegos y un informe para guardar en PDF:
+
+![El panel web analizando un dominio que coloca la marca Santander en el subdominio](docs/captura-web.png)
 
 ## Instalación en 3 pasos
 
@@ -43,9 +43,14 @@ pipx install git+https://github.com/Marcociber/cazaphish
 
 Para comprobar que funciona: `cazaphish demo`. Para desinstalarlo: `pipx uninstall cazaphish`.
 
+### Probarlo sin instalar nada
+
+Con una cuenta de GitHub puedes abrirlo en [Codespaces](https://codespaces.new/Marcociber/cazaphish). Tarda unos minutos en prepararse y después abre la web en una pestaña. El enlace funciona mientras el Codespace esté encendido y, si no cambias nada, solo puedes entrar tú. GitHub incluye unas horas gratis al mes.
+
 ## Uso
 
 ```bash
+cazaphish web                                 # abre el panel en tu navegador
 cazaphish demo                                # ejemplos ficticios, sin internet
 cazaphish analizar paypa1.example             # un dominio
 cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
@@ -57,6 +62,17 @@ cazaphish analizar uno.com dos.com            # o varios a la vez
 | 60 a 100 | Muy sospechoso |
 | 30 a 59 | Sospechoso |
 | 0 a 29 | Sin señales claras |
+
+### El panel web
+
+- **Analizar:** lo mismo que en la terminal, con el dueño del dominio destacado.
+- **¿Real o phishing?:** seis enlaces por partida, con la explicación después de cada respuesta.
+- **Engaña a Cazaphish:** inventas un dominio falso y te dice qué te ha delatado, o descubres un punto ciego.
+- **Informe:** el resultado, los datos del incidente para completar a mano y qué hacer. Se guarda en PDF desde el propio navegador.
+
+Los juegos usan marcas inventadas y la extensión `.example`, que nadie puede registrar.
+
+El panel solo es accesible desde tu ordenador (127.0.0.1), no usa JavaScript y no guarda lo que analizas. Tu navegador sí puede guardar las direcciones en su historial.
 
 ## Qué detecta
 
@@ -105,6 +121,6 @@ En [Cómo funciona por dentro](docs/como-funciona.md) está el código explicado
 ## Próximas fases
 
 - [x] Detector, comandos y tests
-- [ ] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
+- [x] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
 - [ ] Lectura de certificados nuevos (Certificate Transparency)
 - [ ] Alertas opcionales por Telegram

@@ -1,0 +1,133 @@
+/* Mar de noche para la portada y una boya naranja para las acciones. */
+:root {
+  color-scheme: light dark;
+  --mar: #0b3b47;
+  --boya: #ff6a45;
+  --fondo: #fff;
+  --tinta: #10272d;
+  --suave: #55686d;
+  --linea: #cfdadc;
+  --alto: #b3261e;
+  --medio: #8f5200;
+  --bajo: #1d6b45;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mar: #0a2f39;
+    --fondo: #0d1b1f;
+    --tinta: #e8f0f1;
+    --suave: #a3b5b9;
+    --linea: #2f454b;
+    --alto: #ff8a80;
+    --medio: #f2b25c;
+    --bajo: #7fd1a5;
+  }
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 17px/1.55 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.barra, section, .informe { padding-inline: max(20px, calc((100vw - 860px) / 2)); }
+section, .informe { padding-block: 36px; }
+h1 { font-size: clamp(32px, 6vw, 50px); line-height: 1.08; margin: 0 0 20px; text-wrap: balance; }
+h2 { font-size: 25px; line-height: 1.2; margin: 28px 0 10px; }
+h3 { font-size: 19px; line-height: 1.3; margin: 0 0 4px; }
+section > h2:first-child, .respuesta h2 { margin-top: 0; }
+p { margin: 0 0 12px; max-width: 68ch; }
+a { color: inherit; text-underline-offset: 3px; }
+li { margin-bottom: 6px; overflow-wrap: anywhere; }
+strong, code { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--boya); outline-offset: 3px; }
+
+.barra {
+  background: var(--mar);
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  padding-block: 12px;
+}
+.barra strong { font-size: 20px; }
+nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+nav a { padding-block: 9px; text-decoration: none; border-bottom: 3px solid transparent; }
+nav a:hover, nav a[aria-current] { border-color: var(--boya); }
+
+.portada { background: var(--mar); color: #fff; padding-block: 36px 48px; }
+label { display: block; margin-bottom: 10px; }
+.campo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+input {
+  flex: 1 1 260px;
+  height: 54px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 19px;
+  color: #10272d;
+  background: #fff;
+  border: 0;
+  border-radius: 6px;
+}
+button, .boton {
+  display: inline-block;
+  padding: 13px 24px;
+  font: inherit;
+  font-weight: 700;
+  color: #10272d;
+  background: var(--boya);
+  border: 0;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .boton:hover { background: #ff8262; }
+.opciones { display: flex; flex-wrap: wrap; gap: 12px; }
+.error { margin: 14px 0 0; padding: 10px 14px; background: #fff; color: #b3261e; border-radius: 6px; }
+.enlace { margin-top: 24px; font-size: clamp(22px, 5vw, 38px); font-weight: 700; overflow-wrap: anywhere; }
+
+.anatomia { display: flex; flex-wrap: wrap; align-items: end; row-gap: 8px; margin-bottom: 20px; }
+.anatomia p { margin: 0; font-size: clamp(22px, 4.6vw, 36px); line-height: 1.25; overflow-wrap: anywhere; }
+.anatomia small { display: block; font-size: 14px; font-weight: 400; margin-top: 6px; }
+.delante { color: var(--suave); }
+.dueno { font-weight: 700; }
+.dueno span { border-bottom: 4px solid var(--boya); }
+
+.nota { margin-bottom: 24px; }
+.nota p { margin-bottom: 8px; font-size: 20px; }
+.nota b { font-size: 44px; line-height: 1; }
+.nota svg { display: block; width: 100%; height: 12px; }
+.fondo { fill: var(--linea); }
+.valor { fill: currentColor; }
+.alto { color: var(--alto); }
+.medio { color: var(--medio); }
+.bajo { color: var(--bajo); }
+
+.motivos { list-style: none; padding: 0; }
+.motivos li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--linea); }
+.motivos p { margin-bottom: 6px; }
+.puntos { font-size: 22px; line-height: 1.2; }
+.aviso { color: var(--suave); }
+
+.rellenar dt { margin-top: 14px; }
+.rellenar dd { margin: 0; height: 34px; border-bottom: 1px solid var(--suave); }
+
+@media print {
+  :root {
+    --fondo: #fff;
+    --tinta: #000;
+    --suave: #444;
+    --linea: #bbb;
+    --alto: #b3261e;
+    --medio: #8f5200;
+    --bajo: #1d6b45;
+  }
+  body { font-size: 11pt; }
+  .barra, .solo-pantalla { display: none; }
+  .informe { padding: 0; }
+  h1 { font-size: 24pt; }
+  h2 { break-after: avoid; }
+  .motivos li, .rellenar { break-inside: avoid; }
+  .nota svg { print-color-adjust: exact; }
+}

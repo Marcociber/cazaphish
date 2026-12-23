@@ -1,0 +1,127 @@
+import http.client
+import threading
+from urllib.parse import quote
+
+import pytest
+
+from cazaphish.juego import partida
+from cazaphish.web.html import Html, componer, unir
+from cazaphish.web.servidor import Servidor, hosts_permitidos
+
+ATAQUE = "\"><script>alert(1)</script>'"
+
+
+@pytest.fixture(scope="module")
+def servidor():
+    with Servidor(0) as s:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        yield s
+        s.shutdown()
+
+
+@pytest.fixture
+def pedir(servidor):
+    def _pedir(ruta, host=None, metodo="GET"):
+        conexion = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
+        conexion.request(metodo, ruta, headers={"Host": host} if host else {})
+        respuesta = conexion.getresponse()
+        texto = respuesta.read().decode()
+        conexion.close()
+        return respuesta, texto
+
+    return _pedir
+
+
+def test_las_plantillas_escapan_por_defecto():
+    assert componer("<b>{x}</b>", x="<i>") == "<b>&lt;i&gt;</b>"
+    assert componer("<b>{x}</b>", x=componer("<i>")) == "<b><i></b>"
+    assert unir(["<i>", Html("<i>")]) == "&lt;i&gt;<i>"
+
+
+def test_analiza_un_dominio(pedir):
+    respuesta, texto = pedir("/?dominio=paypa1.example")
+    assert respuesta.status == 200
+    for esperado in ("<b>60</b>", "paypal.com", "Qué es:", "no una prueba"):
+        assert esperado in texto
+
+
+@pytest.mark.parametrize("ruta", ["/?dominio=", "/informe?dominio=", "/reto?nombre="])
+def test_un_texto_malicioso_se_muestra_pero_no_se_ejecuta(pedir, ruta):
+    respuesta, texto = pedir(ruta + quote(ATAQUE))
+    assert respuesta.status == 400
+    assert "<script" not in texto
+    assert "&lt;script&gt;" in texto
+
+
+@pytest.mark.parametrize("ruta", ["/", "/?dominio=a", "/jugar", "/reto", "/nada", "/estilos.css"])
+def test_cabeceras_de_seguridad(pedir, ruta):
+    respuesta, _ = pedir(ruta)
+    politica = respuesta.getheader("Content-Security-Policy")
+    assert "default-src 'none'" in politica
+    assert "script-src" not in politica
+    assert "unsafe" not in politica
+    assert respuesta.getheader("X-Content-Type-Options") == "nosniff"
+    assert respuesta.getheader("Referrer-Policy") == "no-referrer"
+
+
+def test_solo_escucha_en_este_ordenador(servidor):
+    assert servidor.server_address[0] == "127.0.0.1"
+
+
+@pytest.mark.parametrize("host", ["malo.example", "127.0.0.1.malo.example", "localhost"])
+def test_rechaza_otros_hosts(pedir, host):
+    respuesta, texto = pedir("/?dominio=paypa1.example", host=host)
+    assert respuesta.status == 403
+    assert "paypa1" not in texto
+
+
+def test_en_codespaces_acepta_solo_su_propio_enlace(monkeypatch):
+    monkeypatch.setenv("CODESPACE_NAME", "mi-espacio")
+    monkeypatch.setenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    assert "mi-espacio-8765.app.github.dev" in hosts_permitidos(8765)
+    assert len(hosts_permitidos(8765)) == 3
+
+
+def test_solo_acepta_get(pedir):
+    assert pedir("/", metodo="POST")[0].status == 501
+
+
+def test_no_se_puede_salir_de_la_carpeta(pedir):
+    assert pedir("/../servidor.py")[0].status == 404
+    assert pedir("/estaticos/estilos.css")[0].status == 404
+
+
+def test_una_partida_completa(pedir):
+    aciertos = 0
+    for numero, ronda in enumerate(partida(7)):
+        respuesta = "oficial" if ronda.oficial else "sospechoso"
+        ruta = f"/jugar?semilla=7&ronda={numero}&aciertos={aciertos}&respuesta={respuesta}"
+        _, texto = pedir(ruta)
+        aciertos += 1
+        assert "Bien visto" in texto
+        assert f"aciertos={aciertos}" in texto
+    assert "<h1>6 de 6</h1>" in pedir("/jugar?semilla=7&ronda=6&aciertos=6")[1]
+
+
+def test_la_pregunta_no_revela_la_respuesta(pedir):
+    ronda = partida(7)[0]
+    assert ronda.leccion not in pedir("/jugar?semilla=7&ronda=0")[1]
+
+
+@pytest.mark.parametrize("valor", ["-1", "abc", "9" * 5000, "%C2%B2", "1e9"])
+def test_numeros_manipulados(pedir, valor):
+    ruta = f"/jugar?semilla={valor}&ronda={valor}&aciertos={valor}"
+    assert pedir(ruta)[0].status == 200
+
+
+def test_el_reto(pedir):
+    assert "Pillado" in pedir("/reto?nombre=1uzbrava")[1]
+    assert "Sospecho de ti" in pedir("/reto?nombre=luzbraba")[1]
+    assert "oficial" in pedir("/reto?nombre=luzbrava")[1]
+    assert "punto ciego" in pedir("/reto?nombre=patata")[1]
+
+
+def test_el_informe(pedir):
+    _, texto = pedir("/informe?dominio=dgt-multa-pago.example")
+    for esperado in ("Guardar como PDF", "017", "no es un peritaje", "dgt-multa-pago.example"):
+        assert esperado in texto

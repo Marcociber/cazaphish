@@ -50,15 +50,19 @@ class _Coincidencia:
         return IMITACION[self.codigo].puntos
 
 
-MARCAS = tuple(
-    Marca(
-        m["nombre"],
-        tuple(m["nombres_clave"]),
-        tuple(m["oficiales"]),
-        tuple(m.get("ajenos_legitimos", ())),
+def crear_marcas(datos: list[dict]) -> tuple[Marca, ...]:
+    return tuple(
+        Marca(
+            m["nombre"],
+            tuple(m["nombres_clave"]),
+            tuple(m["oficiales"]),
+            tuple(m.get("ajenos_legitimos", ())),
+        )
+        for m in datos
     )
-    for m in cargar_json("marcas.json")
-)
+
+
+MARCAS = crear_marcas(cargar_json("marcas.json"))
 _LISTAS = cargar_json("listas.json")
 _GANCHOS = frozenset(_LISTAS["palabras_gancho"])
 _EXTENSIONES_ABUSADAS = frozenset(_LISTAS["extensiones_abusadas"]["lista"])
@@ -69,21 +73,35 @@ _PALABRAS_NORMALES = frozenset(_LISTAS["palabras_normales"])
 _LARGO_SEGURO = 6
 
 
+VEREDICTOS = {
+    "alto": "Muy sospechoso",
+    "medio": "Sospechoso",
+    "bajo": "Sin señales claras",
+}
+AVISO = (
+    "Esto es una pista, no una prueba. Un dominio legítimo puede dar una nota alta y uno "
+    "peligroso puede dar 0. Cazaphish no visita las páginas."
+)
+
+
 def nivel_de(nota: int) -> str:
     if nota >= 60:
         return "alto"
     return "medio" if nota >= 30 else "bajo"
 
 
-def analizar(texto: str) -> Resultado:
-    """Analiza un dominio o una URL. Lanza DominioInvalido si no se puede leer."""
+def analizar(texto: str, marcas: tuple[Marca, ...] = MARCAS) -> Resultado:
+    """Analiza un dominio o una URL. Lanza DominioInvalido si no se puede leer.
+
+    Los juegos pasan su propia lista de marcas ficticias en "marcas".
+    """
     dominio = leer_dominio(texto)
 
-    if aclaracion := _es_conocido(dominio):
+    if aclaracion := _es_conocido(dominio, marcas):
         marca, mensaje = aclaracion
         return Resultado(dominio, 0, "bajo", marca, aclaracion=mensaje)
 
-    coincidencia = _buscar_imitacion(dominio)
+    coincidencia = _buscar_imitacion(dominio, marcas)
     motivos = _senales_de_contexto(dominio, coincidencia)
     maximo = MAXIMO_SIN_MARCA
     if coincidencia:
@@ -100,13 +118,13 @@ def _pertenece(dominio: str, base: str) -> bool:
     return dominio == base or dominio.endswith("." + base)
 
 
-def _es_conocido(dominio: Dominio) -> tuple[Marca | None, str] | None:
+def _es_conocido(dominio: Dominio, marcas: tuple[Marca, ...]) -> tuple[Marca | None, str] | None:
     texto = dominio.texto
     if _pertenece(texto, "gob.es"):
         return None, "La extensión .gob.es está reservada a la Administración española."
     if texto in ALOJAMIENTOS:
         return None, "Es la página principal de un servicio de alojamiento conocido."
-    for marca in MARCAS:
+    for marca in marcas:
         if any(_pertenece(texto, oficial) for oficial in marca.oficiales):
             return marca, f"Está en nuestra lista de dominios oficiales de {marca.nombre}."
         if any(_pertenece(texto, ajeno) for ajeno in marca.ajenos_legitimos):
@@ -154,13 +172,13 @@ def _comparar(trozo: str, clave: str) -> str | None:
     return None
 
 
-def _buscar_imitacion(dominio: Dominio) -> _Coincidencia | None:
+def _buscar_imitacion(dominio: Dominio, marcas: tuple[Marca, ...]) -> _Coincidencia | None:
     """Compara cada trozo del dominio con cada marca y se queda con lo más sospechoso."""
     encontradas = []
     for etiqueta in dominio.etiquetas:
         es_principal = etiqueta is dominio.etiquetas[-1]
         for trozo in _trozos(etiqueta):
-            for marca in MARCAS:
+            for marca in marcas:
                 for clave in marca.nombres_clave:
                     codigo = _comparar(trozo, clave)
                     if codigo == "exacto":
