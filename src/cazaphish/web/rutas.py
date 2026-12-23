@@ -37,10 +37,12 @@ def responder(ruta: str, consulta: str) -> tuple[int, str]:
 
     if ruta == "/informe":
         texto = p.get("dominio", "")
+        if not texto:
+            return 200, paginas.pedir_informe()
         try:
             return 200, paginas.informe(analizar(texto), datetime.now())
         except DominioInvalido as error:
-            return 400, paginas.analizar(texto, error=str(error))
+            return 400, paginas.pedir_informe(texto, str(error))
 
     if ruta == "/jugar":
         semilla = _numero(p, "semilla", 10**9, defecto=random.randrange(10**9))
@@ -56,6 +58,9 @@ def responder(ruta: str, consulta: str) -> tuple[int, str]:
             return 200, paginas.reto(texto, juego.intentar_enganar(texto))
         except DominioInvalido as error:
             return 400, paginas.reto(texto, error=str(error))
+
+    if ruta == "/colores":
+        return 200, paginas.colores()
 
     if ruta == "/vistos":
         # El servidor local responde antes que esto, con el historial de verdad.

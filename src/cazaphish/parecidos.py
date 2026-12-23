@@ -50,6 +50,21 @@ def distancia(a: str, b: str) -> int:
     return actual[-1]
 
 
+def tramo_distinto(a: str, b: str) -> tuple[int, int]:
+    """Cuántas letras coinciden al principio y al final. Lo de en medio es lo que cambia.
+
+    "1uzbrava" y "luzbrava" dan (0, 7): solo cambia la primera.
+    """
+    corto = min(len(a), len(b))
+    inicio = 0
+    while inicio < corto and a[inicio] == b[inicio]:
+        inicio += 1
+    fin = 0
+    while fin < corto - inicio and a[-1 - fin] == b[-1 - fin]:
+        fin += 1
+    return inicio, fin
+
+
 def mezcla_alfabetos(texto: str) -> bool:
     """True si una misma palabra combina, por ejemplo, letras latinas y cirílicas."""
     alfabetos = {unicodedata.name(c, "?").split()[0] for c in texto if c.isalpha()}

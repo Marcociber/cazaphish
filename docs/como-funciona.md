@@ -72,7 +72,15 @@ Usa el servidor que ya trae Python. No es para publicar en Internet, sino para u
 **Dos defensas contra la inyección de código (XSS).** Si alguien analiza `<script>…`, hay que mostrar ese texto y no ejecutarlo.
 
 1. `componer()` escapa todos los datos salvo que ya sean HTML nuestro. Un olvido deja el texto feo, pero no abre un agujero.
-2. La cabecera `Content-Security-Policy` prohíbe todo JavaScript. Si fallase la primera defensa, el navegador seguiría sin ejecutar nada. Por eso la web no tiene ni una línea de JavaScript.
+2. La cabecera `Content-Security-Policy` solo deja ejecutar `panel.js`, que es nuestro. Si fallase la primera defensa, el navegador tampoco ejecutaría lo que se colase en la página. Por eso no hay ningún estilo ni script escrito dentro del HTML.
+
+**El JavaScript (`estaticos/panel.js`).** Solo añade lo que el HTML no puede hacer. Sin él, la web sigue funcionando.
+
+- **El agua es una fila de muelles.** Cada punto tira de sus vecinos y vuelve poco a poco a su sitio. Al empujar uno, el movimiento se contagia y aparece una ola. La boya cuelga de otro muelle cuyo punto de reposo es la nota, así que se pasa un poco, rebota y se queda ahí.
+- **Se eligen cinco colores y los demás se calculan.** `estilos.css` los mezcla con `color-mix()`. `panel.js` mide el contraste con la fórmula de accesibilidad WCAG y, si un texto no se leyera, aclara u oscurece el fondo lo justo.
+- **El reto responde mientras escribes.** Pide la página normal del reto y cambia solo el titular y el resultado. No hay una segunda forma de calcular la nota.
+- **Los motivos señalan su palabra.** Cada motivo lleva las palabras que lo provocan en `data-foco`. Al pasar el ratón, se marcan en el dominio.
+- **Memoria.** En el navegador solo se guardan los colores y los accesos que eliges, nunca lo que analizas.
 
 **DNS rebinding.** Escuchar en `127.0.0.1` impide entrar desde otro ordenador, pero una web maliciosa abierta en tu navegador puede hacer que su dominio apunte a `127.0.0.1` y leer lo que responda tu programa. La delata la cabecera `Host`, que lleva el nombre de esa web. Solo aceptamos `localhost`, `127.0.0.1` y, en Codespaces, su enlace.
 
@@ -85,7 +93,7 @@ GitHub Pages solo sirve archivos: no puede ejecutar Python. La solución es [Pyo
 `app.js` carga Pyodide y el código de `src/cazaphish`, y llama a la misma función de `rutas.py` que usa el servidor local. Así hay un solo motor y las dos versiones dan siempre la misma nota.
 
 - **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas.
-- **Seguridad.** Aquí sí hace falta JavaScript, así que la política permite solo el de nuestra propia página, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
+- **Seguridad.** La política permite solo el JavaScript de nuestra propia página y Pyodide, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
 
 ## 6. `juego.py`: los dos juegos
 
