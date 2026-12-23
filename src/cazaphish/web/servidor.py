@@ -79,7 +79,7 @@ class _Manejador(BaseHTTPRequestHandler):
             # Otra web podría enlazar aquí para lanzar consultas sin que tú las pidas. El
             # navegador lo delata en esta cabecera, y entonces no preguntamos a nadie.
             es_tuya = self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
-            preguntar = registros.consultar_antiguedad if es_tuya else None
+            preguntar = registros.consultar if es_tuya else None
             pagina = responder(url.path, url.query, preguntar)
         self._enviar(*pagina, "text/html; charset=utf-8")
 

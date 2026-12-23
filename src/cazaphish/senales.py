@@ -106,6 +106,13 @@ CONTEXTO = {
         "El phishing suele estrenar dominio, porque los que usa se bloquean pronto.",
         "Una empresa conocida tendrá un dominio con años. Una tienda nueva, quizá no.",
     ),
+    "sin_correo": Senal(  # Solo en el análisis a fondo.
+        "Dominio sin correo",
+        10,
+        "No tiene ningún servidor preparado para recibir correo.",
+        "Una empresa casi siempre lo tiene. A un dominio de usar y tirar no le hace falta.",
+        "Es una pista débil: muchas webs pequeñas honradas tampoco tienen correo propio.",
+    ),
 }
 
 # Sin parecerse a ninguna marca, un dominio no puede pasar de aquí.

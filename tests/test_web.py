@@ -227,7 +227,8 @@ def test_la_version_publica_explica_que_hay_que_instalarlo():
 @pytest.mark.parametrize("origen, consultas", [("same-origin", 1), ("none", 1), ("cross-site", 0)])
 def test_otra_web_no_puede_lanzar_consultas(servidor, monkeypatch, origen, consultas):
     hechas = []
-    monkeypatch.setattr(registros, "consultar_antiguedad", lambda d: hechas.append(d) or (404, ""))
+    respuestas = (404, ""), (503, "")
+    monkeypatch.setattr(registros, "consultar", lambda d: hechas.append(d) or respuestas)
     conexion = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
     conexion.request("GET", "/?dominio=malo.com&fondo=si", headers={"Sec-Fetch-Site": origen})
     assert conexion.getresponse().status == 200

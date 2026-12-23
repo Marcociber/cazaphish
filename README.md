@@ -57,7 +57,7 @@ cazaphish demo                                # ejemplos ficticios, sin internet
 cazaphish analizar paypa1.example             # un dominio
 cazaphish analizar https://ejemplo.com/ruta   # también vale una URL
 cazaphish analizar uno.com dos.com            # o varios a la vez
-cazaphish analizar --a-fondo ejemplo.com      # además, pregunta cuándo se registró
+cazaphish analizar --a-fondo ejemplo.com      # además, mira su antigüedad y su correo
 cazaphish vigilar                             # busca sospechosos en certificados nuevos
 cazaphish vistos                              # los que ha ido guardando
 ```
@@ -70,12 +70,15 @@ cazaphish vistos                              # los que ha ido guardando
 
 ### Mirar más a fondo
 
-Muchas webs de phishing usan un dominio registrado hace pocos días. Con `--a-fondo`, o con el botón «Mirar más a fondo» del panel, Cazaphish pregunta al registro oficial de la extensión cuándo se creó el dominio y con qué empresa.
+Muchas webs de phishing usan un dominio registrado hace pocos días. Con `--a-fondo`, o con el botón «Mirar más a fondo» del panel, Cazaphish hace dos preguntas por internet:
+
+1. Al registro oficial de la extensión, cuándo se creó el dominio y con qué empresa.
+2. Al DNS de Cloudflare, si el dominio existe y tiene servidor de correo.
 
 - **Es opcional.** Si no lo pides, no se consulta nada.
-- **Qué se envía.** Solo el dominio registrado: de `https://ana.malo.com/pago?correo=…` sale `malo.com`. El registro ve también tu dirección IP. La página sospechosa no se visita.
-- **No siempre se puede saber.** Extensiones como `.es`, `.de`, `.it` o `.io` no publican este dato por esta vía (RDAP). En alojamientos gratuitos no se pregunta, porque la fecha sería la de la plataforma.
-- **La versión pública llega a menos sitios:** solo a los registros de `.com`, `.net`, `.org`, `.online`, `.top`, `.app`, `.shop` y otras extensiones de esas mismas empresas.
+- **Qué se envía.** Solo el dominio registrado: de `https://ana.malo.com/pago?correo=…` sale `malo.com`. Los dos ven también tu dirección IP; Cloudflare [dice borrar sus registros en 25 horas](https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/). La página sospechosa no se visita.
+- **No siempre se puede saber.** Extensiones como `.es`, `.de`, `.it` o `.io` no publican su antigüedad por esta vía (RDAP). En alojamientos gratuitos no se pregunta, porque la fecha sería la de la plataforma.
+- **La versión pública llega a menos sitios:** la antigüedad solo la consulta en los registros de `.com`, `.net`, `.org`, `.online`, `.top`, `.app`, `.shop` y otras extensiones de esas mismas empresas.
 
 ### Vigilar certificados en vivo
 
@@ -123,14 +126,14 @@ Con `cazaphish web`, el panel solo es accesible desde tu ordenador (127.0.0.1), 
 | Marca con otras palabras | `bbva-login.example` | 45 |
 | Marca dentro de otra palabra | `minetflixgratis.example` | 35 |
 
-De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palabras gancho (15 o 25), alfabetos mezclados (15), extensión con mucho phishing (10), alojamiento gratuito (10) y dirección enrevesada (5). Si miras más a fondo, también un dominio de menos de un mes (30) o de menos de tres (15). Si no se parece a ninguna marca, la nota no pasa de 40.
+De esa tabla solo cuenta la señal más fuerte. Después suma el contexto: palabras gancho (15 o 25), alfabetos mezclados (15), extensión con mucho phishing (10), alojamiento gratuito (10) y dirección enrevesada (5). Si miras más a fondo, también un dominio de menos de un mes (30) o de menos de tres (15), y uno sin correo (10). Si no se parece a ninguna marca, la nota no pasa de 40.
 
 ## Límites
 
 - **Es una pista, no una prueba.** «Sospechoso» no significa que la web sea peligrosa. Una tienda llamada `santanderina.example` da 35 puntos sin haber hecho nada malo.
 - **Un 0 tampoco garantiza nada.** Una web de phishing puede usar un nombre que no se parezca a ninguna marca, o estar en una web legítima pirateada.
 - **Solo conoce las marcas y los dominios oficiales de su lista.** Un dominio oficial que falte, como el de otro país, saldrá como sospechoso.
-- **Solo mira el nombre y, si lo pides, su antigüedad.** No visita la página ni consulta el DNS. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y el análisis a fondo, al registro de cada extensión.
+- **Solo mira el nombre y, si lo pides, su antigüedad y su correo.** No visita la página. Solo se conectan a internet `vigilar`, a los registros públicos de certificados, y el análisis a fondo, al registro de cada extensión y al DNS de Cloudflare.
 - **Nuevo no significa malo.** Una tienda honrada recién abierta saldrá como sospechosa si miras a fondo. Y un dominio antiguo no resta puntos, porque también se piratean webs con historia.
 - **`vigilar` no lo ve todo.** Lee los registros de un solo operador, y cada certificado se apunta solo en algunos. Si tu conexión no da abasto, se salta una parte y te lo dice.
 - **`vigilar` gasta datos:** alrededor de 1 GB por hora. Cuidado si usas el móvil para conectarte.
@@ -176,5 +179,5 @@ La letra es [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/),
 - [x] Panel web local, minijuego «¿Real o phishing?», modo reto «Engaña a Cazaphish» e informe para imprimir o guardar en PDF
 - [x] Lectura de certificados nuevos en la terminal (Certificate Transparency)
 - [x] Página «Recién vistos» en el panel web
-- [x] Antigüedad del dominio, como análisis a fondo opcional
+- [x] Antigüedad y correo del dominio, como análisis a fondo opcional
 - [ ] Alertas opcionales por Telegram

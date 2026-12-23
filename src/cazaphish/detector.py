@@ -1,6 +1,6 @@
 """Paso 3: el detector. Recibe un dominio y devuelve una nota de 0 a 100 con motivos."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from cazaphish.dominio import ALOJAMIENTOS, Dominio, cargar_json, leer_dominio
 from cazaphish.parecidos import distancia, esqueleto, mezcla_alfabetos
@@ -37,7 +37,8 @@ class Resultado:
     aclaracion: str = ""
     # El trozo del dominio y la marca que imita, si se pueden comparar letra a letra.
     parecido: tuple[str, str] | None = None
-    registro: str = ""  # Cuándo se registró. Solo en el análisis a fondo.
+    # Título y texto de lo averiguado en el análisis a fondo.
+    hallazgos: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,22 @@ def analizar(texto: str, marcas: tuple[Marca, ...] = MARCAS) -> Resultado:
     return Resultado(
         dominio, nota, nivel_de(nota), marca, tuple(motivos), parecido=_parecido(coincidencia)
     )
+
+
+# Los errores que puede dar una respuesta de Internet dañada o con otro formato.
+ILEGIBLE = (
+    ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError, StopIteration
+)  # fmt: skip
+
+
+def sumar(r: Resultado, motivo: Motivo) -> Resultado:
+    """Añade un motivo del análisis a fondo y recalcula la nota con los mismos topes."""
+    nota = min(r.nota + motivo.puntos, 100 if r.marca else MAXIMO_SIN_MARCA)
+    return replace(r, nota=nota, nivel=nivel_de(nota), motivos=(*r.motivos, motivo))
+
+
+def anotar(r: Resultado, titulo: str, texto: str) -> Resultado:
+    return replace(r, hallazgos=(*r.hallazgos, (titulo, texto)))
 
 
 def _pertenece(dominio: str, base: str) -> bool:

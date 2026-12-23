@@ -17,31 +17,44 @@ async function cargarMotor() {
   return {
     responder: python.pyimport("cazaphish.web.rutas").responder,
     detector: python.pyimport("cazaphish.detector"),
+    fondo: python.pyimport("cazaphish.a_fondo"),
     antiguedad: python.pyimport("cazaphish.antiguedad"),
+    correo: python.pyimport("cazaphish.correo"),
   };
 }
 
-// Pregunta al registro cuándo se creó el dominio. index.html solo permite conectarse a la
-// lista oficial y a unos pocos registros: con los demás, fetch falla y así se dice.
-async function preguntar({ detector, antiguedad }, consulta) {
-  const traer = async (url) => {
-    const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
+// Hace las dos preguntas del análisis a fondo. index.html solo permite conectarse a unos
+// pocos sitios: con los demás, fetch falla y la página dice que no se ha podido saber.
+async function preguntar({ detector, fondo, antiguedad, correo }, consulta) {
+  const traer = async (url, formato = "*/*") => {
+    if (!url) return [antiguedad.SIN_SERVIDOR, ""];
+    const r = await fetch(url, {
+      headers: { Accept: formato },
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
     return [r.status, await r.text()];
   };
+  const fallo = () => [503, ""];
+  let resultado;
   try {
-    const resultado = detector.analizar(new URLSearchParams(consulta).get("dominio"));
-    if (antiguedad.por_que_no(resultado)) return [antiguedad.SIN_SERVIDOR, ""];
-    const [, lista] = await traer(antiguedad.LISTA_OFICIAL);
-    const url = antiguedad.a_quien_preguntar(lista, resultado.dominio);
-    return url ? await traer(url) : [antiguedad.SIN_SERVIDOR, ""];
+    resultado = detector.analizar(new URLSearchParams(consulta).get("dominio"));
   } catch {
-    return [503, ""];
+    return; // No es un dominio: la página ya lo explica.
   }
+  if (fondo.por_que_no(resultado)) return [];
+  const { dominio } = resultado;
+  return Promise.all([
+    traer(antiguedad.LISTA_OFICIAL)
+      .then(([, lista]) => traer(antiguedad.direccion(lista, dominio)))
+      .catch(fallo),
+    traer(correo.direccion(dominio), correo.FORMATO).catch(fallo),
+  ]);
 }
 
-function pedir({ responder }, direccion, respuestaDelRegistro) {
+function pedir({ responder }, direccion, respuestas) {
   const [ruta, consulta = ""] = direccion.split(/\?(.*)/s);
-  const respuesta = responder(ruta, consulta, respuestaDelRegistro && (() => respuestaDelRegistro));
+  const respuesta = responder(ruta, consulta, respuestas && (() => respuestas));
   const html = respuesta.get(1);
   respuesta.destroy();
   return html;
@@ -51,13 +64,13 @@ function pedir({ responder }, direccion, respuestaDelRegistro) {
 async function mostrar(motor, aFondo) {
   const direccion = location.hash.slice(1) || "/";
   const consulta = direccion.split("?")[1];
-  let respuesta;
+  let respuestas;
   if (aFondo && new URLSearchParams(consulta).get("fondo") === "si") {
-    document.querySelector("h1").textContent = "Preguntando al registro…";
-    respuesta = await preguntar(motor, consulta);
+    document.querySelector("h1").textContent = "Mirando a fondo…";
+    respuestas = await preguntar(motor, consulta);
     if (direccion !== location.hash.slice(1)) return; // Has cambiado de página mientras tanto.
   }
-  const html = pedir(motor, direccion, respuesta);
+  const html = pedir(motor, direccion, respuestas);
 
   // DOMParser no ejecuta scripts, y la política de seguridad de index.html tampoco los deja.
   const pagina = new DOMParser().parseFromString(html, "text/html");
