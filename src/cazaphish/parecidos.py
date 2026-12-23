@@ -1,5 +1,6 @@
 """Paso 2: herramientas para medir si dos palabras se parecen."""
 
+import re
 import unicodedata
 
 # Letras de otros alfabetos que a simple vista parecen latinas.
@@ -69,3 +70,13 @@ def mezcla_alfabetos(texto: str) -> bool:
     """True si una misma palabra combina, por ejemplo, letras latinas y cirílicas."""
     alfabetos = {unicodedata.name(c, "?").split()[0] for c in texto if c.isalpha()}
     return len(alfabetos & {"LATIN", "CYRILLIC", "GREEK"}) > 1
+
+
+def partes_al_azar(etiquetas: tuple[str, ...]) -> tuple[str, ...]:
+    """Partes con un número seguido de una letra ("jv5x") o con siete cifras seguidas.
+
+    Una sola no basta: Netlify, Vercel o Heroku añaden una a los nombres de sus clientes.
+    Un número al final tampoco cuenta, porque es muy normal: "ana2001", "tienda24".
+    """
+    partes = "-".join(etiquetas).split("-")
+    return tuple(p for p in partes if re.search(r"[0-9][a-z]|[0-9]{7}", p))
