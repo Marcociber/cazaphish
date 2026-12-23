@@ -92,8 +92,8 @@ GitHub Pages solo sirve archivos: no puede ejecutar Python. La solución es [Pyo
 
 `app.js` carga Pyodide y el código de `src/cazaphish`, y llama a la misma función de `rutas.py` que usa el servidor local. Así hay un solo motor y las dos versiones dan siempre la misma nota.
 
-- **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas.
-- **Seguridad.** La política permite solo el JavaScript de nuestra propia página y Pyodide, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
+- **Privacidad.** La dirección va detrás de una almohadilla: `#/?dominio=…`. Los navegadores no envían esa parte por la red, así que GitHub no recibe lo que analizas. Si pulsas «Mirar más a fondo», el dominio sí llega al registro de su extensión.
+- **Seguridad.** La política solo deja conectarse a la lista de IANA y a seis registros que hemos comprobado. Permite solo el JavaScript de nuestra propia página y Pyodide, y no el que alguien pudiera colar en un texto. Pyodide se sirve desde el mismo sitio, con la versión fijada y su huella comprobada, para no depender de otra web.
 
 ## 6. `juego.py`: los dos juegos
 
@@ -127,7 +127,27 @@ Quien pide el certificado controla parte de esos bytes. `_Lector` comprueba cada
 
 Es un archivo SQLite, que ya viene con Python. Los datos van siempre separados de la orden SQL, con `?`, para que un dominio no pueda colar órdenes (inyección SQL).
 
-## 8. Los tests
+## 8. Mirar más a fondo
+
+```text
+resultado → antiguedad.py → registros.py → antiguedad.py → resultado con más datos
+            ¿a quién        hace la         ¿qué ha
+            pregunto?       consulta        respondido?
+```
+
+**RDAP.** Cada extensión tiene un registro que apunta quién vende cada dominio y cuándo. RDAP es la forma común de preguntarle, y responde en JSON. IANA publica la lista de qué servidor lleva cada extensión, así que no hay direcciones escritas en el código.
+
+**Por qué funciona.** Los dominios de phishing se bloquean pronto, así que quien los usa tiene que estrenar otros. Lo medimos el 23 de diciembre de 2026 con la lista pública de OpenPhish: de 96 dominios propios, el nombre solo delataba 9; con la antigüedad, 29. Es una muestra pequeña y de un solo día. No sirve con los alojamientos gratuitos, que eran 179 de los 276 dominios de la lista.
+
+**Decisiones:**
+
+- **`antiguedad.py` no usa la red.** Recibe `preguntar`, una función que hace la consulta. El programa instalado le pasa la de `registros.py`, y la versión pública, una respuesta que ha pedido antes el navegador. En los tests le pasamos una falsa.
+- **Se envía lo mínimo.** Solo el dominio registrado, sin subdominios ni ruta: un enlace de phishing puede llevar dentro el correo de la víctima.
+- **Si falla, se dice.** No saber la fecha no suma ni resta. Tratar un fallo como buena señal sería peligroso.
+- **30 puntos con menos de un mes.** Es justo lo que hace falta para llegar a «Sospechoso». Sin imitar a una marca nunca llega a «Muy sospechoso», porque el tope es 40.
+- **Nadie puede preguntar por ti.** Otra web podría enlazar a tu panel para lanzar consultas. El navegador lo delata en la cabecera `Sec-Fetch-Site`, y entonces no se pregunta. La versión pública tampoco pregunta al abrir un enlace: hay que pulsar el botón.
+
+## 9. Los tests
 
 - `test_dominio.py` prueba entradas normales, trucos y entradas rotas.
 - `test_parecidos.py` prueba las dos herramientas de comparación por separado.
@@ -135,6 +155,7 @@ Es un archivo SQLite, que ya viene con Python. Los datos van siempre separados d
 - `test_cli.py` bloquea la red durante la prueba: si el programa intentara conectarse, el test fallaría.
 - `test_certificados.py` fabrica certificados mínimos y los estropea al azar miles de veces: solo se admite un error controlado.
 - `test_registros.py` prueba respuestas raras, enormes o cortadas, sin conectarse.
+- `test_antiguedad.py` prueba qué se envía, los puntos y las respuestas rotas, sin conectarse.
 - `test_vigilante.py` usa un registro falso para simular cortes, atrasos y bloques dañados.
 - `test_historial.py` guarda, lee y borra en una carpeta temporal.
 - `test_juego.py` comprueba que el detector está de acuerdo con la solución de cada ronda.
@@ -146,7 +167,7 @@ Es un archivo SQLite, que ya viene con Python. Los datos van siempre separados d
 
 **¿Por qué no visitas la página?** Avisarías al atacante, podrías descargar algo peligroso y la herramienta dejaría de funcionar sin conexión.
 
-**¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish solo estudia el nombre: sabe mucho menos, pero funciona sin conexión, no envía nada a nadie y explica cada punto de la nota.
+**¿En qué se diferencia de VirusTotal?** VirusTotal reúne la opinión de muchos motores de seguridad sobre archivos, webs y dominios. Cazaphish estudia el nombre y, si lo pides, su antigüedad: sabe mucho menos, pero funciona sin conexión, no envía nada si no se lo pides y explica cada punto de la nota.
 
 **¿Por qué no usas Kafka para el streaming?** Kafka reparte muchos mensajes entre muchos programas. Aquí hay uno solo, y el propio registro ya guarda los datos en orden: si paramos, basta con recordar por qué bloque íbamos.
 

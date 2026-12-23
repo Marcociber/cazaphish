@@ -1,6 +1,7 @@
-"""La red. Es el único archivo que se conecta a Internet para leer certificados.
+"""La red. Es el único archivo que se conecta a Internet.
 
-Solo habla con la lista oficial de registros y con los registros que aparecen en ella.
+Solo habla con dos listas oficiales y con los registros que aparecen en ellas: los de
+certificados y, si pides un análisis a fondo, los que apuntan quién registra cada dominio.
 Nunca con los dominios que se analizan.
 """
 
@@ -10,9 +11,11 @@ import urllib.request
 import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from http.client import HTTPException
 
-from cazaphish import __version__
+from cazaphish import __version__, antiguedad
+from cazaphish.dominio import Dominio
 
 LISTA_OFICIAL = "https://www.gstatic.com/ct/log_list/v3/log_list.json"
 
@@ -59,7 +62,7 @@ def _descomprimir(datos: bytes) -> bytes:
     return resultado
 
 
-def _descargar(url: str) -> tuple[bytes, int]:
+def descargar(url: str) -> tuple[bytes, int]:
     """Devuelve el contenido y los bytes que han viajado por la red."""
     if not url.startswith("https://"):
         raise ErrorDeRed("La dirección de un registro no usa HTTPS.")
@@ -93,7 +96,7 @@ def familias_activas(lista: dict, ahora: datetime) -> list[list[Registro]]:
 
 
 def leer_familias() -> list[list[Registro]]:
-    datos, _ = _descargar(LISTA_OFICIAL)
+    datos, _ = descargar(LISTA_OFICIAL)
     try:
         familias = familias_activas(json.loads(datos), datetime.now(UTC))
     except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -105,7 +108,7 @@ def leer_familias() -> list[list[Registro]]:
 
 def leer_tamano(registro: Registro) -> int:
     """Cuántos certificados tiene ya el registro. Está en la segunda línea del "checkpoint"."""
-    datos, _ = _descargar(registro.url + "checkpoint")
+    datos, _ = descargar(registro.url + "checkpoint")
     lineas = datos.split(b"\n")
     if len(lineas) < 2 or not lineas[1].isdigit() or len(lineas[1]) > 18:
         raise ErrorDeRed(f"{registro.nombre} ha respondido algo inesperado.")
@@ -123,4 +126,20 @@ def ruta_del_bloque(numero: int) -> str:
 
 
 def leer_bloque(registro: Registro, numero: int) -> tuple[bytes, int]:
-    return _descargar(f"{registro.url}tile/data/{ruta_del_bloque(numero)}")
+    return descargar(f"{registro.url}tile/data/{ruta_del_bloque(numero)}")
+
+
+@lru_cache(maxsize=1)
+def _lista_de_antiguedad() -> str:
+    return descargar(antiguedad.LISTA_OFICIAL)[0].decode()
+
+
+def consultar_antiguedad(d: Dominio) -> tuple[int, str]:
+    """Pregunta cuándo se registró un dominio. Devuelve el código HTTP y la respuesta."""
+    try:
+        url = antiguedad.a_quien_preguntar(_lista_de_antiguedad(), d)
+        return (200, descargar(url)[0].decode()) if url else (antiguedad.SIN_SERVIDOR, "")
+    except ErrorDeRed as error:
+        return getattr(error.__cause__, "code", 503), ""
+    except (ValueError, KeyError, TypeError):
+        return 503, ""  # La lista o la respuesta no se entienden.

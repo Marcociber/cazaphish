@@ -37,6 +37,7 @@ class Resultado:
     aclaracion: str = ""
     # El trozo del dominio y la marca que imita, si se pueden comparar letra a letra.
     parecido: tuple[str, str] | None = None
+    registro: str = ""  # Cuándo se registró. Solo en el análisis a fondo.
 
 
 @dataclass(frozen=True)

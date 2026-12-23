@@ -8,7 +8,7 @@ import textwrap
 import time
 from datetime import datetime
 
-from cazaphish import __version__, historial
+from cazaphish import __version__, antiguedad, historial, registros
 from cazaphish.detector import AVISO, VEREDICTOS, Resultado, analizar
 from cazaphish.dominio import DominioInvalido, desactivar
 from cazaphish.registros import ErrorDeRed
@@ -49,6 +49,8 @@ def _mostrar(r: Resultado) -> None:
     if r.dominio.ascii != r.dominio.texto:
         print(f"  (por dentro: {r.dominio.ascii})")
     print(f"  {_cabecera(r)}\n")
+    if r.registro:
+        print(_parrafo(f"Registro del dominio: {r.registro}") + "\n")
     if r.aclaracion:
         print(_parrafo(r.aclaracion))
     elif not r.motivos:
@@ -68,7 +70,10 @@ def _comando_analizar(args: argparse.Namespace) -> int:
     codigo = 0
     for texto in args.dominio:
         try:
-            _mostrar(analizar(texto))
+            resultado = analizar(texto)
+            if args.a_fondo:
+                resultado = antiguedad.mirar(resultado, registros.consultar_antiguedad)
+            _mostrar(resultado)
         except DominioInvalido as error:
             # ascii() muestra los caracteres de control sin ejecutarlos.
             print(f"No puedo analizar {ascii(texto)}: {error}", file=sys.stderr)
@@ -213,6 +218,11 @@ def _crear_parser() -> argparse.ArgumentParser:
 
     p = comandos.add_parser("analizar", help="puntúa un dominio de 0 a 100 y explica los motivos")
     p.add_argument("dominio", nargs="+", metavar="DOMINIO", help="un dominio o una URL")
+    p.add_argument(
+        "--a-fondo",
+        action="store_true",
+        help="pregunta por internet al registro de su extensión cuándo se creó",
+    )
     p.set_defaults(ejecutar=_comando_analizar)
 
     p = comandos.add_parser("demo", help="enseña ejemplos ficticios, sin internet")
