@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cazaphish"
-version = "0.2.0"
+version = "0.3.0"
 description = "Detecta dominios que imitan a marcas conocidas y te explica por qué son sospechosos."
 readme = "README.md"
 requires-python = ">=3.11"
