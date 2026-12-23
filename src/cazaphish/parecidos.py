@@ -23,9 +23,8 @@ def esqueleto(texto: str) -> str:
 
     Solo sirve para comparar dos esqueletos entre sí, no para mostrarlo.
     """
-    sin_tildes = "".join(
-        c for c in unicodedata.normalize("NFD", texto) if not unicodedata.combining(c)
-    )
+    separado = unicodedata.normalize("NFD", texto)  # "á" pasa a ser "a" y una tilde suelta.
+    sin_tildes = "".join(c for c in separado if not unicodedata.combining(c))
     # La i, la l y el 1 se confunden, así que las tres acaban siendo "l".
     return sin_tildes.translate(_TABLA).replace("i", "l").replace("rn", "m").replace("vv", "w")
 
